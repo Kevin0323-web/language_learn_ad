@@ -554,6 +554,32 @@ function renderAll() {
   updateVocabCountBadge();
 }
 
+let cachedSpanishVoice = null;
+
+function getSpanishVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return cachedSpanishVoice;
+
+  const esVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith("es"));
+  if (!esVoices.length) return null;
+
+  const preferred =
+    esVoices.find(v => v.lang.toLowerCase() === "es-es" && /google|m[oó]nica|jorge|marisol|luciana/i.test(v.name)) ||
+    esVoices.find(v => v.lang.toLowerCase() === "es-es") ||
+    esVoices.find(v => /google/i.test(v.name)) ||
+    esVoices[0];
+
+  cachedSpanishVoice = preferred;
+  return preferred;
+}
+
+if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+  window.speechSynthesis.addEventListener("voiceschanged", () => {
+    getSpanishVoice();
+  });
+}
+
 function speakSpanish(text) {
   if (!("speechSynthesis" in window)) {
     alert("이 브라우저에서는 음성 합성을 지원하지 않습니다.");
@@ -561,8 +587,15 @@ function speakSpanish(text) {
   }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "es-ES";
-  utterance.rate = 0.88;
+  const voice = getSpanishVoice();
+  if (voice) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  } else {
+    utterance.lang = "es-ES";
+  }
+  utterance.rate = 0.9;
+  utterance.pitch = 1.0;
   window.speechSynthesis.speak(utterance);
 }
 
@@ -978,6 +1011,40 @@ function bindEvents() {
     rmBtn.closest(".sentence-form-row").remove();
     refreshSentenceRowNumbers();
   });
+  document.getElementById("bulk-import-btn").addEventListener("click", () => {
+    const raw = document.getElementById("bulk-transcript-input").value.trim();
+    if (!raw) {
+      alert("붙여넣을 자막이나 대본을 입력해주세요.");
+      return;
+    }
+    const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+    const timeRegex = /^(\d{1,2}):(\d{2})(?:\s+(.*))?$/;
+
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(timeRegex);
+      if (m) {
+        const sec = Number(m[1]) * 60 + Number(m[2]);
+        let text = (m[3] || "").trim();
+        if (!text && i + 1 < lines.length && !lines[i + 1].match(timeRegex)) {
+          text = lines[++i];
+        }
+        if (text) parsed.push({ start: sec, es: text });
+      } else {
+        parsed.push({ start: parsed.length * 5, es: lines[i] });
+      }
+    }
+
+    if (!parsed.length) return;
+    const list = document.getElementById("form-sentences-list");
+    list.innerHTML = "";
+    parsed.forEach((item, idx) => {
+      const nextStart = parsed[idx + 1] ? parsed[idx + 1].start : item.start + 6;
+      const end = Math.max(item.start + 2, nextStart);
+      list.appendChild(createSentenceRowElement({ start: item.start, end, es: item.es }, idx));
+    });
+  });
+
   document.getElementById("lesson-form").addEventListener("submit", handleLessonFormSubmit);
 }
 

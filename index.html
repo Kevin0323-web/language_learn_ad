@@ -175,6 +175,14 @@
         <h3>📝 문장별 자막 & 해설</h3>
         <button type="button" class="secondary-btn" id="add-sentence-row-btn">+ 문장 추가</button>
       </div>
+      <div class="bulk-import-box" style="background:#f8f5f0;border:1px dashed #d5cdc0;border-radius:10px;padding:12px;margin-bottom:12px;">
+        <label for="bulk-transcript-input" style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:4px;">📋 유튜브 자막/대본 일괄 붙여넣기 (선택)</label>
+        <textarea id="bulk-transcript-input" rows="3" style="width:100%;padding:8px;border:1px solid #e6e1d8;border-radius:8px;font-size:0.86rem;" placeholder="유튜브 스크립트를 그대로 붙여넣으세요 (예: 0:04 문장1 &#10; 0:11 문장2 또는 한 줄에 한 문장씩)"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap;">
+          <small style="color:#636c76;font-size:0.76rem;">타임스탬프(0:04)가 있으면 시작/끝 시간도 자동 계산됩니다.</small>
+          <button type="button" class="secondary-btn" id="bulk-import-btn">⚡ 대본으로 문장 자동 생성</button>
+        </div>
+      </div>
       <div id="form-sentences-list"></div>
 
       <div class="form-section-header">
