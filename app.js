@@ -1,0 +1,984 @@
+const STORAGE_KEY = "anuncio_espanol_archive_v3";
+const LEGACY_STORAGE_KEY = "anuncio_espanol_archive_v2";
+const COMPLETED_KEY = "anuncio_espanol_completed_v2";
+const BOOKMARKS_KEY = "anuncio_espanol_bookmarks_v3";
+const SYNC_KEY = "anuncio_espanol_sync_v3";
+
+let archiveData = {};
+let extraDailyPacks = [];
+let completedMap = JSON.parse(localStorage.getItem(COMPLETED_KEY)) || {};
+let bookmarks = JSON.parse(localStorage.getItem(BOOKMARKS_KEY)) || { words: [], sentences: [] };
+let syncOffsets = JSON.parse(localStorage.getItem(SYNC_KEY)) || {};
+
+let availableDates = [];
+let currentDate = "";
+let currentLessonIndex = 0;
+
+let showEs = true;
+let showKo = true;
+
+let ytPlayer = null;
+let ytApiReady = false;
+let subtitleTimer = null;
+let activeSentenceIdx = -1;
+let activeVocabTab = "words";
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatSecondsToTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const mins = String(Math.floor(s / 60)).padStart(2, "0");
+  const secs = String(s % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function parseYouTubeId(input) {
+  const trimmed = (input || "").trim();
+  if (!trimmed) return "";
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+
+  try {
+    const url = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    if (url.hostname.includes("youtu.be")) {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : "";
+    }
+    const vParam = url.searchParams.get("v");
+    if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+
+    const parts = url.pathname.split("/").filter(Boolean);
+    const markerIdx = parts.findIndex(p => p === "embed" || p === "shorts" || p === "live");
+    if (markerIdx !== -1 && parts[markerIdx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[markerIdx + 1])) {
+      return parts[markerIdx + 1];
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+async function initApp() {
+  try {
+    const res = await fetch("data/lessons.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    extraDailyPacks = data.extraDailyPacks || [];
+
+    const savedV3 = localStorage.getItem(STORAGE_KEY);
+    const savedV2 = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (savedV3) {
+      archiveData = JSON.parse(savedV3);
+    } else if (savedV2) {
+      archiveData = JSON.parse(savedV2);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(archiveData));
+    } else {
+      archiveData = data.initialDailyArchive || {};
+    }
+  } catch (err) {
+    console.error("Failed to load lessons.json:", err);
+    const savedV3 = localStorage.getItem(STORAGE_KEY);
+    archiveData = savedV3 ? JSON.parse(savedV3) : {};
+  }
+
+  availableDates = Object.keys(archiveData).sort().reverse();
+  currentDate = availableDates[0] || "";
+  currentLessonIndex = 0;
+
+  bindEvents();
+  loadYouTubeApi();
+  renderAll();
+}
+
+function loadYouTubeApi() {
+  if (window.YT && window.YT.Player) {
+    ytApiReady = true;
+    return;
+  }
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+}
+
+window.onYouTubeIframeAPIReady = function () {
+  ytApiReady = true;
+  const lesson = getCurrentLesson();
+  if (lesson) mountYouTubePlayer(lesson.youtubeId);
+};
+
+function hideYouTubeError() {
+  document.getElementById("yt-error-banner").classList.add("hidden");
+}
+
+function showYouTubeError(code) {
+  const banner = document.getElementById("yt-error-banner");
+  const reason = document.getElementById("yt-error-reason");
+  if (window.location.protocol === "file:") {
+    reason.textContent = "file:// 경로에서는 YouTube 보안 정책(오류 153)으로 재생이 차단됩니다. 로컬 서버 또는 https:// 호스팅에서 열어주세요.";
+  } else if (code === 101 || code === 150 || code === 153) {
+    reason.textContent = `영상 소유자가 외부 임베드를 제한했거나 Referer 확인에 실패했습니다 (오류 ${code}). 아래 버튼으로 YouTube에서 보거나 발음 연습을 이용하세요.`;
+  } else {
+    reason.textContent = `영상을 불러오는 중 오류가 발생했습니다 (코드: ${code}).`;
+  }
+  banner.classList.remove("hidden");
+}
+
+function mountYouTubePlayer(videoId) {
+  if (!ytApiReady || !videoId) return;
+  hideYouTubeError();
+
+  if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+    ytPlayer.loadVideoById(videoId);
+    return;
+  }
+
+  const playerVars = {
+    rel: 0,
+    modestbranding: 1,
+    playsinline: 1
+  };
+  if (window.location.protocol.startsWith("http")) {
+    playerVars.origin = window.location.origin;
+  }
+
+  ytPlayer = new YT.Player("yt-player-slot", {
+    videoId,
+    playerVars,
+    events: {
+      onReady: startSubtitleSyncLoop,
+      onStateChange: startSubtitleSyncLoop,
+      onError: (e) => showYouTubeError(e.data)
+    }
+  });
+}
+
+function startSubtitleSyncLoop() {
+  if (subtitleTimer) clearInterval(subtitleTimer);
+  subtitleTimer = setInterval(() => {
+    if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+    const now = ytPlayer.getCurrentTime();
+    updateLiveSubtitleByTime(now);
+  }, 200);
+}
+
+function getCurrentOffset() {
+  const lesson = getCurrentLesson();
+  if (!lesson) return 0;
+  return Number(syncOffsets[lesson.id] || 0);
+}
+
+function adjustSyncOffset(delta) {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  const next = delta === 0 ? 0 : Math.round((getCurrentOffset() + delta) * 10) / 10;
+  syncOffsets[lesson.id] = Math.max(-5, Math.min(5, next));
+  localStorage.setItem(SYNC_KEY, JSON.stringify(syncOffsets));
+  renderSyncOffset();
+  if (ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
+    updateLiveSubtitleByTime(ytPlayer.getCurrentTime(), true);
+  }
+}
+
+function renderSyncOffset() {
+  const offset = getCurrentOffset();
+  const formatted = offset > 0 ? `+${offset.toFixed(1)}s` : `${offset.toFixed(1)}s`;
+  document.getElementById("sync-offset-display").textContent = formatted;
+}
+
+function updateLiveSubtitleByTime(currentTimeSec, forceRender = false) {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  const sentences = lesson.sentences || [];
+  const adjustedTime = Math.max(0, currentTimeSec + getCurrentOffset());
+  let foundIdx = -1;
+
+  for (let i = 0; i < sentences.length; i++) {
+    if (adjustedTime >= sentences[i].start && adjustedTime < sentences[i].end) {
+      foundIdx = i;
+      break;
+    }
+  }
+  if (foundIdx === -1 && sentences.length > 0 && adjustedTime >= sentences[sentences.length - 1].start) {
+    foundIdx = sentences.length - 1;
+  }
+
+  if (foundIdx !== activeSentenceIdx || forceRender) {
+    activeSentenceIdx = foundIdx;
+    renderLiveSubtitleBar();
+    highlightActiveSentenceCard();
+  }
+}
+
+function renderLiveSubtitleBar() {
+  const lesson = getCurrentLesson();
+  const esEl = document.getElementById("live-sub-es");
+  const koEl = document.getElementById("live-sub-ko");
+
+  if (!lesson || !lesson.sentences.length) {
+    esEl.textContent = "등록된 자막 문장이 없습니다.";
+    koEl.textContent = "";
+    return;
+  }
+
+  const targetSentence = activeSentenceIdx >= 0
+    ? lesson.sentences[activeSentenceIdx]
+    : lesson.sentences[0];
+
+  esEl.textContent = targetSentence ? targetSentence.es : "";
+  koEl.textContent = targetSentence ? targetSentence.ko : "";
+
+  esEl.classList.toggle("sub-hidden", !showEs);
+  koEl.classList.toggle("sub-hidden", !showKo);
+
+  const bar = document.getElementById("live-subtitle-bar");
+  let placeholder = document.getElementById("sub-both-off-msg");
+  if (!showEs && !showKo) {
+    if (!placeholder) {
+      placeholder = document.createElement("div");
+      placeholder.id = "sub-both-off-msg";
+      placeholder.className = "sub-placeholder";
+      placeholder.textContent = "🎧 자막이 모두 꺼져 있습니다 (리스닝 집중 모드)";
+      bar.appendChild(placeholder);
+    }
+  } else if (placeholder) {
+    placeholder.remove();
+  }
+}
+
+function highlightActiveSentenceCard() {
+  const cards = document.querySelectorAll(".sentence-card");
+  cards.forEach((card, idx) => {
+    card.classList.toggle("active-line", idx === activeSentenceIdx);
+  });
+}
+
+function seekVideoTo(seconds, idx) {
+  activeSentenceIdx = idx;
+  renderLiveSubtitleBar();
+  highlightActiveSentenceCard();
+  const targetSec = Math.max(0, seconds - getCurrentOffset());
+  if (ytPlayer && typeof ytPlayer.seekTo === "function") {
+    ytPlayer.seekTo(targetSec, true);
+    ytPlayer.playVideo();
+  }
+}
+
+function getCurrentLesson() {
+  if (!currentDate || !archiveData[currentDate]) return null;
+  return archiveData[currentDate][currentLessonIndex] || null;
+}
+
+function saveArchiveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(archiveData));
+}
+
+function renderDateDropdown() {
+  availableDates = Object.keys(archiveData).sort().reverse();
+  if (!availableDates.includes(currentDate)) {
+    currentDate = availableDates[0] || "";
+    currentLessonIndex = 0;
+  }
+
+  const selectEl = document.getElementById("date-select");
+  if (!availableDates.length) {
+    selectEl.innerHTML = `<option value="">등록된 날짜 없음</option>`;
+    document.getElementById("day-progress").textContent = "완료 0 / 0편";
+    return;
+  }
+
+  selectEl.innerHTML = availableDates.map((dateStr, idx) => {
+    const list = archiveData[dateStr] || [];
+    const doneCount = list.filter(item => completedMap[item.id]).length;
+    const tag = idx === 0 ? "최신 · " : "";
+    return `<option value="${escapeHtml(dateStr)}" ${dateStr === currentDate ? "selected" : ""}>
+      ${tag}${escapeHtml(dateStr)} (${list.length}편 · 완료 ${doneCount}/${list.length})
+    </option>`;
+  }).join("");
+
+  const currentList = archiveData[currentDate] || [];
+  const doneNow = currentList.filter(item => completedMap[item.id]).length;
+  document.getElementById("day-progress").textContent = `완료 ${doneNow} / ${currentList.length}편`;
+}
+
+function onDateChange(newDate) {
+  currentDate = newDate;
+  currentLessonIndex = 0;
+  activeSentenceIdx = -1;
+  renderAll();
+}
+
+function unlockNextDailyPack() {
+  if (!extraDailyPacks.length) {
+    alert("추가할 수 있는 기본 광고 세트가 없습니다. '➕ 새 광고 추가' 버튼으로 직접 등록해보세요!");
+    return;
+  }
+  const nextPack = extraDailyPacks[0];
+  const baseDate = availableDates[0] ? new Date(availableDates[0]) : new Date();
+  baseDate.setDate(baseDate.getDate() + 1);
+  const nextDateStr = baseDate.toISOString().slice(0, 10);
+
+  const clonedPack = nextPack.map((item, i) => ({
+    ...item,
+    id: `${nextDateStr}-${i + 1}`
+  }));
+
+  archiveData[nextDateStr] = clonedPack;
+  saveArchiveData();
+
+  currentDate = nextDateStr;
+  currentLessonIndex = 0;
+  activeSentenceIdx = -1;
+  renderAll();
+  alert(`🎉 ${nextDateStr} 날짜로 새로운 스페인 광고 3편이 추가되었습니다!`);
+}
+
+function renderTabs() {
+  const list = archiveData[currentDate] || [];
+  const tabsEl = document.getElementById("lesson-tabs");
+  tabsEl.innerHTML = list.map((lesson, idx) => {
+    const isDone = !!completedMap[lesson.id];
+    const subtitlePart = lesson.title.includes("—") ? lesson.title.split("—")[1] : lesson.title;
+    return `
+      <button type="button" class="tab-btn ${idx === currentLessonIndex ? "active" : ""}" data-lesson-idx="${idx}">
+        <div class="tab-top-row">
+          <span class="tab-badge">${escapeHtml(lesson.level)}</span>
+          ${isDone ? '<span class="done-mark">✅ 학습완료</span>' : ""}
+        </div>
+        <span class="tab-title">${escapeHtml(lesson.brand)}</span>
+        <span class="tab-meta">${escapeHtml(subtitlePart)}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function toggleComplete() {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  completedMap[lesson.id] = !completedMap[lesson.id];
+  localStorage.setItem(COMPLETED_KEY, JSON.stringify(completedMap));
+  renderDateDropdown();
+  renderTabs();
+  updateCompleteButton();
+}
+
+function updateCompleteButton() {
+  const lesson = getCurrentLesson();
+  const isDone = lesson ? !!completedMap[lesson.id] : false;
+  const btn = document.getElementById("complete-btn");
+  btn.classList.toggle("completed", isDone);
+  btn.textContent = isDone ? "✅ 학습 완료됨" : "○ 학습 완료 체크";
+}
+
+function toggleSubtitle(type) {
+  if (type === "es") {
+    showEs = !showEs;
+    const btn = document.getElementById("toggle-es");
+    btn.textContent = showEs ? "스페인어 자막 ON" : "스페인어 자막 OFF";
+    btn.classList.toggle("on", showEs);
+  } else {
+    showKo = !showKo;
+    const btn = document.getElementById("toggle-ko");
+    btn.textContent = showKo ? "한국어 해석 ON" : "한국어 해석 OFF";
+    btn.classList.toggle("on", showKo);
+  }
+  renderLiveSubtitleBar();
+  renderSentencesList();
+}
+
+function isSentenceSaved(esText) {
+  return bookmarks.sentences.some(s => s.key === esText);
+}
+
+function isWordSaved(wordText) {
+  const key = wordText.trim().toLowerCase();
+  return bookmarks.words.some(w => w.key === key);
+}
+
+function toggleSaveSentence(idx) {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  const s = lesson.sentences[idx];
+  if (!s) return;
+
+  const existingIdx = bookmarks.sentences.findIndex(item => item.key === s.es);
+  if (existingIdx >= 0) {
+    bookmarks.sentences.splice(existingIdx, 1);
+  } else {
+    bookmarks.sentences.unshift({
+      key: s.es,
+      es: s.es,
+      pron: s.pron,
+      ko: s.ko,
+      lessonTitle: lesson.title,
+      date: currentDate
+    });
+  }
+  saveBookmarks();
+  renderSentencesList();
+  updateVocabCountBadge();
+}
+
+function toggleSaveWord(rawVocabEntry) {
+  const lesson = getCurrentLesson();
+  const colonIdx = rawVocabEntry.indexOf(":");
+  const word = (colonIdx >= 0 ? rawVocabEntry.slice(0, colonIdx) : rawVocabEntry).trim();
+  const meaning = (colonIdx >= 0 ? rawVocabEntry.slice(colonIdx + 1) : "").trim();
+  const key = word.toLowerCase();
+
+  const existingIdx = bookmarks.words.findIndex(item => item.key === key);
+  if (existingIdx >= 0) {
+    bookmarks.words.splice(existingIdx, 1);
+  } else {
+    bookmarks.words.unshift({
+      key,
+      word,
+      meaning,
+      lessonTitle: lesson ? lesson.title : "",
+      date: currentDate
+    });
+  }
+  saveBookmarks();
+  renderSentencesList();
+  updateVocabCountBadge();
+}
+
+function saveBookmarks() {
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+}
+
+function updateVocabCountBadge() {
+  const total = bookmarks.words.length + bookmarks.sentences.length;
+  document.getElementById("vocab-count").textContent = total;
+  document.getElementById("saved-words-count").textContent = bookmarks.words.length;
+  document.getElementById("saved-sentences-count").textContent = bookmarks.sentences.length;
+}
+
+function renderSentencesList() {
+  const lesson = getCurrentLesson();
+  const sentencesEl = document.getElementById("sentences-container");
+  if (!lesson || !lesson.sentences.length) {
+    sentencesEl.innerHTML = `<div class="empty-state">등록된 문장이 없습니다. '✏️ 수정' 버튼에서 문장을 추가해보세요.</div>`;
+    return;
+  }
+
+  sentencesEl.innerHTML = lesson.sentences.map((s, idx) => {
+    const saved = isSentenceSaved(s.es);
+    return `
+      <div class="sentence-card ${idx === activeSentenceIdx ? "active-line" : ""}">
+        <div class="sentence-top">
+          <div class="sentence-actions">
+            <button type="button" class="time-pill" data-seek-idx="${idx}" data-seek-sec="${s.start}" title="클릭하면 영상이 이 구간으로 이동합니다">⏱ ${escapeHtml(s.time || formatSecondsToTime(s.start))} 구간 재생</button>
+          </div>
+          <div class="sentence-actions">
+            <button type="button" class="bookmark-btn ${saved ? "saved" : ""}" data-save-sentence="${idx}">${saved ? "★ 저장됨" : "☆ 문장 저장"}</button>
+            <button type="button" class="tts-btn" data-tts-idx="${idx}">🔊 원어민 발음 듣기</button>
+          </div>
+        </div>
+        <div class="es-text ${showEs ? "" : "masked-text"}">${escapeHtml(s.es)}</div>
+        <div class="pronunciation ${showEs ? "" : "sub-hidden"}">[발음] ${escapeHtml(s.pron)}</div>
+        <div class="ko-text ${showKo ? "" : "masked-text"}">${escapeHtml(s.ko)}</div>
+        <div class="breakdown-grid">
+          <div class="box-mini">
+            <h4>📚 핵심 단어 · 숙어</h4>
+            <ul class="vocab-list">
+              ${(s.vocab || []).map((v, vIdx) => {
+                const colonIdx = v.indexOf(":");
+                const w = colonIdx >= 0 ? v.slice(0, colonIdx) : v;
+                const d = colonIdx >= 0 ? v.slice(colonIdx + 1) : "";
+                const wSaved = isWordSaved(w);
+                return `
+                  <li>
+                    <span><span class="vocab-word">${escapeHtml(w)}</span>${d ? `: ${escapeHtml(d)}` : ""}</span>
+                    <button type="button" class="word-star-btn ${wSaved ? "saved" : ""}" data-save-word="${idx}:${vIdx}" title="단어장에 저장">${wSaved ? "★" : "☆"}</button>
+                  </li>
+                `;
+              }).join("")}
+            </ul>
+          </div>
+          <div class="box-mini">
+            <h4>🧩 왕초보 문법 포인트</h4>
+            <p>${s.grammar || ""}</p>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderLessonContent() {
+  const lesson = getCurrentLesson();
+  const workspace = document.getElementById("workspace");
+  if (!lesson) {
+    workspace.classList.add("hidden");
+    return;
+  }
+  workspace.classList.remove("hidden");
+
+  document.getElementById("current-level").textContent = lesson.level;
+  document.getElementById("current-title").textContent = lesson.title;
+
+  const ytUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(lesson.youtubeId)}`;
+  document.getElementById("yt-direct-link").href = ytUrl;
+  document.getElementById("yt-error-direct-link").href = ytUrl;
+
+  if (ytApiReady) {
+    mountYouTubePlayer(lesson.youtubeId);
+  }
+
+  renderSyncOffset();
+  updateCompleteButton();
+  renderLiveSubtitleBar();
+  renderSentencesList();
+
+  document.getElementById("culture-tip").innerHTML = lesson.culture || "등록된 문화 팁이 없습니다.";
+
+  const quiz = lesson.quiz || { question: "", options: [], answer: 0, explanation: "" };
+  document.getElementById("quiz-question").textContent = quiz.question || "등록된 복습 퀴즈가 없습니다.";
+  document.getElementById("quiz-feedback").textContent = "";
+  const optionsEl = document.getElementById("quiz-options");
+  optionsEl.innerHTML = (quiz.options || []).map((opt, idx) => `
+    <button type="button" class="quiz-option" data-quiz-idx="${idx}">${idx + 1}. ${escapeHtml(opt)}</button>
+  `).join("");
+}
+
+function renderAll() {
+  renderDateDropdown();
+  renderTabs();
+  renderLessonContent();
+  updateVocabCountBadge();
+}
+
+function speakSpanish(text) {
+  if (!("speechSynthesis" in window)) {
+    alert("이 브라우저에서는 음성 합성을 지원하지 않습니다.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "es-ES";
+  utterance.rate = 0.88;
+  window.speechSynthesis.speak(utterance);
+}
+
+function checkQuiz(btn, selectedIdx) {
+  const lesson = getCurrentLesson();
+  if (!lesson || !lesson.quiz) return;
+  const quiz = lesson.quiz;
+  const buttons = document.querySelectorAll(".quiz-option");
+  buttons.forEach(b => { b.disabled = true; });
+
+  const feedback = document.getElementById("quiz-feedback");
+  if (selectedIdx === quiz.answer) {
+    btn.classList.add("correct");
+    feedback.style.color = "#155724";
+    feedback.textContent = "✅ " + quiz.explanation;
+  } else {
+    btn.classList.add("wrong");
+    if (buttons[quiz.answer]) buttons[quiz.answer].classList.add("correct");
+    feedback.style.color = "#721c24";
+    feedback.textContent = "❌ 아쉽네요! " + quiz.explanation;
+  }
+}
+
+/* 나만의 단어장 모달 */
+function openVocabModal() {
+  updateVocabCountBadge();
+  renderVocabModalBody();
+  document.getElementById("vocab-modal").classList.remove("hidden");
+}
+
+function closeVocabModal() {
+  document.getElementById("vocab-modal").classList.add("hidden");
+}
+
+function renderVocabModalBody() {
+  const body = document.getElementById("vocab-modal-body");
+  if (activeVocabTab === "words") {
+    if (!bookmarks.words.length) {
+      body.innerHTML = `<div class="empty-state">저장된 단어가 없습니다. 문장 카드의 단어 옆 ☆ 버튼을 눌러 저장해보세요!</div>`;
+      return;
+    }
+    body.innerHTML = bookmarks.words.map((item, idx) => `
+      <div class="saved-item">
+        <div class="saved-item-main">
+          <div class="saved-item-es">${escapeHtml(item.word)}</div>
+          <div class="saved-item-ko">${escapeHtml(item.meaning)}</div>
+          <div class="saved-item-meta">${escapeHtml(item.date || "")} · ${escapeHtml(item.lessonTitle || "")}</div>
+        </div>
+        <div class="saved-item-actions">
+          <button type="button" class="tts-btn" data-vocab-tts="${escapeHtml(item.word)}">🔊</button>
+          <button type="button" class="icon-action-btn danger" data-remove-word="${idx}">삭제</button>
+        </div>
+      </div>
+    `).join("");
+  } else {
+    if (!bookmarks.sentences.length) {
+      body.innerHTML = `<div class="empty-state">저장된 문장이 없습니다. 문장 상단의 ☆ 문장 저장 버튼을 눌러보세요!</div>`;
+      return;
+    }
+    body.innerHTML = bookmarks.sentences.map((item, idx) => `
+      <div class="saved-item">
+        <div class="saved-item-main">
+          <div class="saved-item-es">${escapeHtml(item.es)}</div>
+          <div class="saved-item-ko">${escapeHtml(item.ko)}</div>
+          <div class="saved-item-meta">${escapeHtml(item.date || "")} · ${escapeHtml(item.lessonTitle || "")}</div>
+        </div>
+        <div class="saved-item-actions">
+          <button type="button" class="tts-btn" data-vocab-tts="${escapeHtml(item.es)}">🔊</button>
+          <button type="button" class="icon-action-btn danger" data-remove-sentence="${idx}">삭제</button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+/* 광고 추가 / 수정 모달 */
+function createSentenceRowElement(data = {}, index = 0) {
+  const row = document.createElement("div");
+  row.className = "sentence-form-row";
+  row.innerHTML = `
+    <div class="sentence-form-row-head">
+      <span>문장 #${index + 1}</span>
+      <button type="button" class="icon-action-btn danger remove-sentence-row-btn">삭제</button>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>시작 시간 (초)</label>
+        <input type="number" class="s-start" min="0" step="1" value="${Number(data.start ?? 0)}" required />
+      </div>
+      <div class="form-group">
+        <label>끝 시간 (초)</label>
+        <input type="number" class="s-end" min="1" step="1" value="${Number(data.end ?? 10)}" required />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>스페인어 문장 *</label>
+      <input type="text" class="s-es" value="${escapeHtml(data.es || "")}" placeholder="예: ¡Hola! ¿Qué tal?" required />
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>한국어 발음 표기</label>
+        <input type="text" class="s-pron" value="${escapeHtml(data.pron || "")}" placeholder="예: 올라! 께 딸?" />
+      </div>
+      <div class="form-group">
+        <label>한국어 해석 *</label>
+        <input type="text" class="s-ko" value="${escapeHtml(data.ko || "")}" placeholder="예: 안녕! 잘 지내?" required />
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>핵심 단어 (줄바꿈으로 구분, 단어: 뜻)</label>
+        <textarea class="s-vocab" rows="3" placeholder="Hola: 안녕&#10;qué tal: 잘 지내?">${escapeHtml((data.vocab || []).join("\n"))}</textarea>
+      </div>
+      <div class="form-group">
+        <label>왕초보 문법 포인트</label>
+        <textarea class="s-grammar" rows="3" placeholder="문법 설명을 입력하세요.">${escapeHtml(data.grammar || "")}</textarea>
+      </div>
+    </div>
+  `;
+  return row;
+}
+
+function refreshSentenceRowNumbers() {
+  document.querySelectorAll("#form-sentences-list .sentence-form-row").forEach((row, idx) => {
+    row.querySelector(".sentence-form-row-head span").textContent = `문장 #${idx + 1}`;
+  });
+}
+
+function updateYouTubePreview() {
+  const val = document.getElementById("form-youtube").value;
+  const parsed = parseYouTubeId(val);
+  const preview = document.getElementById("form-youtube-preview");
+  if (!val.trim()) {
+    preview.textContent = "";
+  } else if (parsed) {
+    preview.textContent = `✅ 인식된 영상 ID: ${parsed}`;
+    preview.style.color = "#198754";
+  } else {
+    preview.textContent = "⚠️ 유효한 YouTube URL 또는 11자리 영상 ID를 입력해주세요.";
+    preview.style.color = "#dc3545";
+  }
+}
+
+function openLessonModal(editLesson = null) {
+  const modal = document.getElementById("lesson-modal");
+  const titleEl = document.getElementById("lesson-modal-title");
+  const sentencesList = document.getElementById("form-sentences-list");
+  sentencesList.innerHTML = "";
+
+  if (editLesson) {
+    titleEl.textContent = "✏️ 광고 수정하기";
+    document.getElementById("form-edit-id").value = editLesson.id;
+    document.getElementById("form-original-date").value = currentDate;
+    document.getElementById("form-date").value = currentDate;
+    document.getElementById("form-youtube").value = editLesson.youtubeId;
+    document.getElementById("form-brand").value = editLesson.brand;
+    document.getElementById("form-level").value = editLesson.level;
+    document.getElementById("form-title").value = editLesson.title;
+    document.getElementById("form-culture").value = editLesson.culture || "";
+
+    const quiz = editLesson.quiz || {};
+    document.getElementById("form-quiz-question").value = quiz.question || "";
+    document.getElementById("form-quiz-opt0").value = (quiz.options && quiz.options[0]) || "";
+    document.getElementById("form-quiz-opt1").value = (quiz.options && quiz.options[1]) || "";
+    document.getElementById("form-quiz-opt2").value = (quiz.options && quiz.options[2]) || "";
+    document.getElementById("form-quiz-answer").value = String(quiz.answer ?? 0);
+    document.getElementById("form-quiz-explanation").value = quiz.explanation || "";
+
+    (editLesson.sentences || []).forEach((s, idx) => {
+      sentencesList.appendChild(createSentenceRowElement(s, idx));
+    });
+  } else {
+    titleEl.textContent = "➕ 새 스페인 광고 추가";
+    document.getElementById("lesson-form").reset();
+    document.getElementById("form-edit-id").value = "";
+    document.getElementById("form-original-date").value = "";
+    document.getElementById("form-date").value = currentDate || new Date().toISOString().slice(0, 10);
+    document.getElementById("form-level").value = "입문 ★☆☆ · 30초";
+    sentencesList.appendChild(createSentenceRowElement({ start: 0, end: 10 }, 0));
+  }
+
+  updateYouTubePreview();
+  modal.classList.remove("hidden");
+}
+
+function closeLessonModal() {
+  document.getElementById("lesson-modal").classList.add("hidden");
+}
+
+function handleLessonFormSubmit(e) {
+  e.preventDefault();
+  const dateStr = document.getElementById("form-date").value;
+  const youtubeId = parseYouTubeId(document.getElementById("form-youtube").value);
+  if (!youtubeId) {
+    alert("유효한 YouTube URL 또는 11자리 영상 ID를 입력해주세요.");
+    return;
+  }
+
+  const rows = [...document.querySelectorAll("#form-sentences-list .sentence-form-row")];
+  if (!rows.length) {
+    alert("최소 1개 이상의 문장을 추가해주세요.");
+    return;
+  }
+
+  const sentences = rows.map(row => {
+    const start = Number(row.querySelector(".s-start").value || 0);
+    const end = Math.max(start + 1, Number(row.querySelector(".s-end").value || start + 5));
+    const vocabLines = row.querySelector(".s-vocab").value
+      .split("\n")
+      .map(v => v.trim())
+      .filter(Boolean);
+    return {
+      start,
+      end,
+      time: formatSecondsToTime(start),
+      es: row.querySelector(".s-es").value.trim(),
+      pron: row.querySelector(".s-pron").value.trim(),
+      ko: row.querySelector(".s-ko").value.trim(),
+      vocab: vocabLines,
+      grammar: row.querySelector(".s-grammar").value.trim()
+    };
+  });
+
+  const opt0 = document.getElementById("form-quiz-opt0").value.trim() || "보기 1";
+  const opt1 = document.getElementById("form-quiz-opt1").value.trim() || "보기 2";
+  const opt2 = document.getElementById("form-quiz-opt2").value.trim() || "보기 3";
+
+  const editId = document.getElementById("form-edit-id").value;
+  const originalDate = document.getElementById("form-original-date").value;
+  const newId = editId || `${dateStr}-${Date.now()}`;
+
+  const lessonObj = {
+    id: newId,
+    level: document.getElementById("form-level").value.trim() || "입문 ★☆☆",
+    brand: document.getElementById("form-brand").value.trim(),
+    title: document.getElementById("form-title").value.trim(),
+    youtubeId,
+    culture: document.getElementById("form-culture").value.trim(),
+    sentences,
+    quiz: {
+      question: document.getElementById("form-quiz-question").value.trim() || "이 광고에서 배운 핵심 표현을 골라보세요.",
+      options: [opt0, opt1, opt2],
+      answer: Number(document.getElementById("form-quiz-answer").value || 0),
+      explanation: document.getElementById("form-quiz-explanation").value.trim() || "정답을 확인해보세요."
+    }
+  };
+
+  if (editId && originalDate && archiveData[originalDate]) {
+    const oldList = archiveData[originalDate];
+    const oldIdx = oldList.findIndex(item => item.id === editId);
+    if (originalDate === dateStr && oldIdx >= 0) {
+      oldList[oldIdx] = lessonObj;
+    } else {
+      archiveData[originalDate] = oldList.filter(item => item.id !== editId);
+      if (!archiveData[originalDate].length) delete archiveData[originalDate];
+      if (!archiveData[dateStr]) archiveData[dateStr] = [];
+      archiveData[dateStr].push(lessonObj);
+    }
+  } else {
+    if (!archiveData[dateStr]) archiveData[dateStr] = [];
+    archiveData[dateStr].push(lessonObj);
+  }
+
+  saveArchiveData();
+  currentDate = dateStr;
+  currentLessonIndex = archiveData[dateStr].findIndex(item => item.id === newId);
+  activeSentenceIdx = -1;
+  closeLessonModal();
+  renderAll();
+}
+
+function deleteCurrentLesson() {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  if (!confirm(`"${lesson.title}" 광고를 삭제하시겠습니까?`)) return;
+
+  archiveData[currentDate] = archiveData[currentDate].filter(item => item.id !== lesson.id);
+  if (!archiveData[currentDate].length) {
+    delete archiveData[currentDate];
+  }
+  saveArchiveData();
+  availableDates = Object.keys(archiveData).sort().reverse();
+  currentDate = availableDates[0] || "";
+  currentLessonIndex = 0;
+  activeSentenceIdx = -1;
+  renderAll();
+}
+
+function bindEvents() {
+  document.getElementById("date-select").addEventListener("change", e => onDateChange(e.target.value));
+  document.getElementById("unlock-pack-btn").addEventListener("click", unlockNextDailyPack);
+  document.getElementById("toggle-es").addEventListener("click", () => toggleSubtitle("es"));
+  document.getElementById("toggle-ko").addEventListener("click", () => toggleSubtitle("ko"));
+  document.getElementById("complete-btn").addEventListener("click", toggleComplete);
+
+  document.getElementById("edit-lesson-btn").addEventListener("click", () => openLessonModal(getCurrentLesson()));
+  document.getElementById("delete-lesson-btn").addEventListener("click", deleteCurrentLesson);
+  document.getElementById("open-add-modal-btn").addEventListener("click", () => openLessonModal(null));
+
+  document.getElementById("yt-tts-practice-btn").addEventListener("click", () => {
+    const lesson = getCurrentLesson();
+    if (lesson && lesson.sentences[0]) {
+      speakSpanish(lesson.sentences[0].es);
+    }
+    document.getElementById("sentences-container").scrollIntoView({ behavior: "smooth" });
+  });
+
+  document.querySelectorAll(".sync-btn").forEach(btn => {
+    btn.addEventListener("click", () => adjustSyncOffset(Number(btn.dataset.delta)));
+  });
+  document.getElementById("sync-reset-btn").addEventListener("click", () => adjustSyncOffset(0));
+
+  document.getElementById("lesson-tabs").addEventListener("click", e => {
+    const btn = e.target.closest("[data-lesson-idx]");
+    if (!btn) return;
+    currentLessonIndex = Number(btn.dataset.lessonIdx);
+    activeSentenceIdx = -1;
+    renderAll();
+  });
+
+  document.getElementById("sentences-container").addEventListener("click", e => {
+    const seekBtn = e.target.closest("[data-seek-idx]");
+    if (seekBtn) {
+      seekVideoTo(Number(seekBtn.dataset.seekSec), Number(seekBtn.dataset.seekIdx));
+      return;
+    }
+    const ttsBtn = e.target.closest("[data-tts-idx]");
+    if (ttsBtn) {
+      const lesson = getCurrentLesson();
+      const s = lesson && lesson.sentences[Number(ttsBtn.dataset.ttsIdx)];
+      if (s) speakSpanish(s.es);
+      return;
+    }
+    const saveSentenceBtn = e.target.closest("[data-save-sentence]");
+    if (saveSentenceBtn) {
+      toggleSaveSentence(Number(saveSentenceBtn.dataset.saveSentence));
+      return;
+    }
+    const saveWordBtn = e.target.closest("[data-save-word]");
+    if (saveWordBtn) {
+      const [sIdx, vIdx] = saveWordBtn.dataset.saveWord.split(":").map(Number);
+      const lesson = getCurrentLesson();
+      const rawEntry = lesson && lesson.sentences[sIdx] && lesson.sentences[sIdx].vocab[vIdx];
+      if (rawEntry) toggleSaveWord(rawEntry);
+    }
+  });
+
+  document.getElementById("quiz-options").addEventListener("click", e => {
+    const btn = e.target.closest("[data-quiz-idx]");
+    if (!btn || btn.disabled) return;
+    checkQuiz(btn, Number(btn.dataset.quizIdx));
+  });
+
+  /* 단어장 모달 */
+  document.getElementById("open-vocab-btn").addEventListener("click", openVocabModal);
+  document.getElementById("close-vocab-modal").addEventListener("click", closeVocabModal);
+  document.getElementById("vocab-modal").addEventListener("click", e => {
+    if (e.target.id === "vocab-modal") closeVocabModal();
+  });
+  document.querySelectorAll(".vocab-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".vocab-tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeVocabTab = btn.dataset.tab;
+      renderVocabModalBody();
+    });
+  });
+  document.getElementById("vocab-modal-body").addEventListener("click", e => {
+    const ttsBtn = e.target.closest("[data-vocab-tts]");
+    if (ttsBtn) {
+      speakSpanish(ttsBtn.dataset.vocabTts);
+      return;
+    }
+    const rmWord = e.target.closest("[data-remove-word]");
+    if (rmWord) {
+      bookmarks.words.splice(Number(rmWord.dataset.removeWord), 1);
+      saveBookmarks();
+      updateVocabCountBadge();
+      renderVocabModalBody();
+      renderSentencesList();
+      return;
+    }
+    const rmSent = e.target.closest("[data-remove-sentence]");
+    if (rmSent) {
+      bookmarks.sentences.splice(Number(rmSent.dataset.removeSentence), 1);
+      saveBookmarks();
+      updateVocabCountBadge();
+      renderVocabModalBody();
+      renderSentencesList();
+    }
+  });
+
+  /* 광고 추가/수정 모달 */
+  document.getElementById("close-lesson-modal").addEventListener("click", closeLessonModal);
+  document.getElementById("cancel-lesson-modal").addEventListener("click", closeLessonModal);
+  document.getElementById("lesson-modal").addEventListener("click", e => {
+    if (e.target.id === "lesson-modal") closeLessonModal();
+  });
+  document.getElementById("form-youtube").addEventListener("input", updateYouTubePreview);
+  document.getElementById("add-sentence-row-btn").addEventListener("click", () => {
+    const list = document.getElementById("form-sentences-list");
+    const count = list.querySelectorAll(".sentence-form-row").length;
+    list.appendChild(createSentenceRowElement({ start: count * 10, end: (count + 1) * 10 }, count));
+  });
+  document.getElementById("form-sentences-list").addEventListener("click", e => {
+    const rmBtn = e.target.closest(".remove-sentence-row-btn");
+    if (!rmBtn) return;
+    const list = document.getElementById("form-sentences-list");
+    if (list.querySelectorAll(".sentence-form-row").length <= 1) {
+      alert("최소 1개의 문장은 필요합니다.");
+      return;
+    }
+    rmBtn.closest(".sentence-form-row").remove();
+    refreshSentenceRowNumbers();
+  });
+  document.getElementById("lesson-form").addEventListener("submit", handleLessonFormSubmit);
+}
+
+initApp();

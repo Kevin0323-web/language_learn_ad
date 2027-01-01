@@ -1,0 +1,475 @@
+{
+  "initialDailyArchive": {
+    "2026-12-25": [
+      {
+        "id": "2026-12-25-1",
+        "level": "입문 ★☆☆ · 30초",
+        "brand": "Starbucks España",
+        "title": "스타벅스 스페인 — ¿Necesitas un café?",
+        "youtubeId": "C0N_jfpaudw",
+        "culture": "스페인어는 의문문 앞뒤로 <strong>¿ ... ?</strong> 를 모두 붙입니다. 문장 맨 앞의 뒤집힌 물음표(¿) 덕분에 긴 문장을 읽을 때도 처음부터 질문 억양을 준비할 수 있어요.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 11,
+            "time": "00:04",
+            "es": "¿Necesitas escuchar esa canción una vez más?",
+            "pron": "네세시따스 에스꾸차르 에사 깐시온 우나 베스 마스?",
+            "ko": "그 노래를 한 번 더 들을 필요가 있나요?",
+            "vocab": [
+              "necesitas: (너는) 필요하다 (원형: necesitar)",
+              "escuchar: 듣다",
+              "esa canción: 그 노래 (여성명사)",
+              "una vez más: 한 번 더"
+            ],
+            "grammar": "<strong>necesitar + 동사원형</strong>은 '~할 필요가 있다'라는 뜻입니다. 주어 '너(tú)'일 때 끝이 <strong>-as</strong>로 바뀝니다."
+          },
+          {
+            "start": 11,
+            "end": 21,
+            "time": "00:14",
+            "es": "¿Necesitas terminar ese capítulo?",
+            "pron": "네세시따스 떼르미나르 에세 까삐뚤로?",
+            "ko": "그 챕터(화)를 마저 끝낼 필요가 있나요?",
+            "vocab": [
+              "terminar: 끝내다, 마치다",
+              "ese: 그 (남성명사 앞 지시형용사)",
+              "capítulo: 챕터, 에피소드"
+            ],
+            "grammar": "여성명사(canción) 앞에서는 <strong>esa</strong>, 남성명사(capítulo) 앞에서는 <strong>ese</strong>를 써서 성별을 맞춥니다."
+          },
+          {
+            "start": 21,
+            "end": 30,
+            "time": "00:25",
+            "es": "Son las cosas que no necesitas las que hacen que cada día merezca la pena.",
+            "pron": "손 라스 꼬사스 께 노 네세시따스 라스 께 아센 께 까다 디아 메레스까 라 뻬나.",
+            "ko": "꼭 필요하지 않은 것들이야말로 매일을 가치 있게 만드는 것들입니다.",
+            "vocab": [
+              "las cosas: 것들",
+              "cada día: 매일",
+              "merecer la pena: ~할 가치가 있다"
+            ],
+            "grammar": "<strong>merecer la pena</strong>는 스페인 일상 회화에서 가장 자주 쓰이는 '~할 가치가 있다' 관용구입니다."
+          }
+        ],
+        "quiz": {
+          "question": "광고에서 반복된 핵심 패턴으로, '너는 커피 한 잔이 필요하니?'를 스페인어로 바르게 옮긴 것은?",
+          "options": ["¿Necesitas un café?", "¿Necesito un café?", "¿Terminar un café?"],
+          "answer": 0,
+          "explanation": "주어 '너(tú)'에 맞춘 동사 형태는 -as로 끝나는 necesitas입니다."
+        }
+      },
+      {
+        "id": "2026-12-25-2",
+        "level": "초급 ★★☆ · 21초",
+        "brand": "KFC España",
+        "title": "KFC 스페인 — 주문할 때 쓰는 실전 숫자 & 회화",
+        "youtubeId": "n_bezz1T71A",
+        "culture": "스페인 식당이나 카페에 들어갈 때 가장 먼저 건네는 만능 인사가 <strong>\"¡Buenas!\"</strong>입니다. 낮이든 저녁이든 편하게 쓸 수 있어요.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 3,
+            "time": "00:01",
+            "es": "Buenas. Un Megabox, por favor.",
+            "pron": "부에나스. 운 메가박스, 뽀르 파보르.",
+            "ko": "안녕하세요. 메가박스 하나 주세요.",
+            "vocab": [
+              "Buenas: 안녕하세요",
+              "un: 하나 (남성 단수 부정관사)",
+              "por favor: 부탁합니다 (please)"
+            ],
+            "grammar": "주문할 때는 <strong>[수량 + 메뉴명 + por favor]</strong>만 말하면 가장 자연스러운 스페인어가 됩니다."
+          },
+          {
+            "start": 3,
+            "end": 6,
+            "time": "00:03",
+            "es": "Claro, son cinco euros.",
+            "pron": "끌라로, 손 씽꼬 에우로스.",
+            "ko": "물론이죠, 5유로입니다.",
+            "vocab": [
+              "Claro: 물론이죠",
+              "son: ~입니다 (복수 금액 안내)",
+              "cinco euros: 5유로"
+            ],
+            "grammar": "1유로는 <em>Es un euro</em>, 2유로 이상 복수 금액은 <strong>Son ~ euros</strong>라고 합니다."
+          },
+          {
+            "start": 6,
+            "end": 21,
+            "time": "00:06",
+            "es": "¿Cuántos euros son eso que pone ahí?",
+            "pron": "꽌또스 에우로스 손 에소 께 뽀네 아이?",
+            "ko": "저기 적혀 있는 저건 몇 유로인가요?",
+            "vocab": [
+              "¿Cuántos?: 몇 개, 얼마 (남성 복수)",
+              "poner: 적혀 있다, 놓다",
+              "ahí: 저기, 거기"
+            ],
+            "grammar": "수량을 묻는 <strong>¿Cuánto?</strong>는 뒤 명사(euros)의 성·수에 맞춰 <strong>¿Cuántos?</strong>로 변합니다."
+          }
+        ],
+        "quiz": {
+          "question": "스페인 카페에서 가볍게 인사하고 커피 한 잔을 주문할 때 가장 자연스러운 말은?",
+          "options": ["Buenas. Un café, por favor.", "Gracias. Cinco euros.", "Claro. Cada día."],
+          "answer": 0,
+          "explanation": "'Buenas'로 인사하고 'Un café, por favor'로 주문하면 완벽합니다."
+        }
+      },
+      {
+        "id": "2026-12-25-3",
+        "level": "초급 ★★☆ · 20초",
+        "brand": "El Corte Inglés",
+        "title": "엘 코르테 잉글레스 백화점 — 연말 세일 광고",
+        "youtubeId": "I4fjdSzCgVM",
+        "culture": "<strong>El Corte Inglés</strong>는 스페인 국민 백화점입니다. 1월 5일까지 세일하는 이유는 1월 6일 <strong>동방박사의 날(Día de Reyes)</strong>에 선물을 주고받는 스페인 전통 때문입니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 5,
+            "time": "00:01",
+            "es": "Bienvenidos al lugar donde la magia de regalar lo puede todo.",
+            "pron": "비엔베니도스 알 루가르 돈데 라 마히아 데 레갈라르 로 뿌에데 또도.",
+            "ko": "선물하는 마법이 모든 것을 가능하게 하는 곳에 오신 것을 환영합니다.",
+            "vocab": [
+              "Bienvenidos: 환영합니다",
+              "al lugar: 그 장소에 (a + el = al)",
+              "regalar: 선물하다"
+            ],
+            "grammar": "전치사 <strong>a</strong>와 정관사 <strong>el</strong>이 만나면 반드시 <strong>al</strong>로 축약됩니다."
+          },
+          {
+            "start": 5,
+            "end": 9,
+            "time": "00:05",
+            "es": "Solo tienes que aprovechar la mejor selección de regalos.",
+            "pron": "솔로 띠에네스 께 아쁘로베차르 라 메호르 셀렉시온 데 레갈로스.",
+            "ko": "엄선된 최고의 선물 셀렉션을 즐기시기만 하면 됩니다.",
+            "vocab": [
+              "solo: 오직, 단지",
+              "tener que + 동사원형: ~해야 한다",
+              "aprovechar: 잘 활용하다, 누리다"
+            ],
+            "grammar": "<strong>tener que + 동사원형</strong>은 회화 필수 표현으로, 너(tú) 기준 <strong>tienes que</strong>가 됩니다."
+          },
+          {
+            "start": 9,
+            "end": 20,
+            "time": "00:09",
+            "es": "Con hasta el cuarenta por ciento de descuento.",
+            "pron": "꼰 아스따 엘 꽈렌따 뽀르 시엔또 데 데스꾸엔또.",
+            "ko": "최대 40% 할인과 함께.",
+            "vocab": [
+              "hasta: ~까지",
+              "por ciento: 퍼센트(%)",
+              "descuento: 할인"
+            ],
+            "grammar": "스페인 쇼핑 필수 조합: <strong>hasta + 숫자% + de descuento</strong> (최대 ~% 할인)."
+          }
+        ],
+        "quiz": {
+          "question": "스페인 매장에서 '최대 40% 할인'을 뜻하는 표현은?",
+          "options": ["Hasta el 40% de descuento", "Una vez más regalo", "Merece la pena"],
+          "answer": 0,
+          "explanation": "'hasta(~까지)' + 'de descuento(할인)' 조합입니다."
+        }
+      }
+    ],
+    "2026-12-24": [
+      {
+        "id": "2026-12-24-1",
+        "level": "입문 ★☆☆ · 1분 50초",
+        "brand": "IKEA España",
+        "title": "이케아 스페인 — Esta Navidad, el mejor regalo es estar presente",
+        "youtubeId": "T4wKTx0plNs",
+        "culture": "스페인어에서 '존재하다/있다'를 뜻하는 <strong>estar</strong>에 <strong>presente</strong>를 붙이면 '그 자리에 함께 있어 주다(마음을 다해 곁에 있다)'라는 따뜻한 뜻이 됩니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 35,
+            "time": "00:15",
+            "es": "Nuestra cabeza suele estar en tantos sitios.",
+            "pron": "누에스뜨라 까베사 수엘레 에스따르 엔 딴또스 시띠오스.",
+            "ko": "우리의 머릿속은 너무 많은 곳에 가 있곤 합니다.",
+            "vocab": [
+              "nuestra cabeza: 우리의 머리",
+              "soler + 동사원형: ~하곤 하다",
+              "tantos sitios: 그토록 많은 곳들"
+            ],
+            "grammar": "<strong>soler + 동사원형</strong>은 평소의 습관이나 경향('~하곤 하다')을 나타낼 때 씁니다."
+          },
+          {
+            "start": 35,
+            "end": 75,
+            "time": "00:45",
+            "es": "Activa el modo hogar.",
+            "pron": "악띠바 엘 모도 오가르.",
+            "ko": "'집 모드'를 켜세요.",
+            "vocab": [
+              "activar: 활성화하다, 켜다",
+              "el modo: 모드, 방식",
+              "hogar: 가정, 보금자리 (casa보다 따뜻한 어감)"
+            ],
+            "grammar": "<strong>hogar</strong>는 단순한 건물(casa)이 아니라 가족이 함께 숨 쉬는 '가정·보금자리'를 뜻합니다."
+          },
+          {
+            "start": 75,
+            "end": 110,
+            "time": "01:35",
+            "es": "Esta Navidad, el mejor regalo es estar presente.",
+            "pron": "에스따 나비닷, 엘 메호르 레갈로 에스 에스따르 쁘레센떼.",
+            "ko": "이번 크리스마스, 최고의 선물은 곁에 함께 있어 주는 것입니다.",
+            "vocab": [
+              "Esta Navidad: 이번 크리스마스",
+              "el mejor regalo: 최고의 선물",
+              "estar presente: 함께 있어 주다"
+            ],
+            "grammar": "<strong>mejor</strong>는 bueno(좋은)의 비교급·최상급으로 '더 좋은 / 최고의'라는 뜻입니다."
+          }
+        ],
+        "quiz": {
+          "question": "이케아 광고 카피에서 '최고의 선물'을 뜻하는 스페인어 표현은?",
+          "options": ["El mejor regalo", "El modo hogar", "Cada día"],
+          "answer": 0,
+          "explanation": "mejor(최고의) + regalo(선물) = El mejor regalo입니다."
+        }
+      },
+      {
+        "id": "2026-12-24-2",
+        "level": "초급 ★★☆ · 1분 30초",
+        "brand": "Suchard España",
+        "title": "수차드 스페인 — Son todas Navidades",
+        "youtubeId": "JNLKEblx2_o",
+        "culture": "<strong>Suchard(수차드)</strong>는 스페인 사람들이 겨울이면 꼭 먹는 전통 초콜릿 누가의 대명사로, 매년 연말 감동적인 광고를 공개해 화제가 됩니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 30,
+            "time": "00:10",
+            "es": "Los tiempos cambian.",
+            "pron": "로스 띠엠뽀스 깜비안.",
+            "ko": "시대는 변합니다.",
+            "vocab": [
+              "los tiempos: 시대, 시간들",
+              "cambiar: 변하다, 바뀌다"
+            ],
+            "grammar": "주어가 복수(los tiempos)이므로 동사 cambiar의 끝도 3인칭 복수형 <strong>-an</strong>으로 바뀝니다."
+          },
+          {
+            "start": 30,
+            "end": 60,
+            "time": "00:40",
+            "es": "Aunque cambien de forma, nunca pierden su esencia.",
+            "pron": "아운께 깜비엔 데 포르마, 눈까 삐에르덴 수 에센시아.",
+            "ko": "모습은 바뀔지라도, 결코 그 본질은 잃지 않습니다.",
+            "vocab": [
+              "aunque: 비록 ~일지라도",
+              "nunca: 결코 ~않다",
+              "perder: 잃다 / esencia: 본질"
+            ],
+            "grammar": "<strong>nunca</strong>는 동사 앞에 놓여 강한 부정('결코 ~하지 않다')을 만듭니다."
+          },
+          {
+            "start": 60,
+            "end": 90,
+            "time": "01:15",
+            "es": "Son todas Navidades.",
+            "pron": "손 또다스 나비다데스.",
+            "ko": "그 모든 것이 크리스마스입니다.",
+            "vocab": [
+              "todas: 모든 (여성 복수)",
+              "Navidades: 크리스마스 시즌 (복수형으로 자주 사용)"
+            ],
+            "grammar": "스페인에서는 연말 연휴 전체를 가리킬 때 복수형인 <strong>las Navidades</strong>를 자주 씁니다."
+          }
+        ],
+        "quiz": {
+          "question": "'결코 ~하지 않다'를 뜻하는 스페인어 부정 부사는?",
+          "options": ["nunca", "solo", "claro"],
+          "answer": 0,
+          "explanation": "nunca는 '결코 ~않다(never)'라는 뜻입니다."
+        }
+      },
+      {
+        "id": "2026-12-24-3",
+        "level": "중급 ★★★ · 2분 15초",
+        "brand": "Santalucía Seguros",
+        "title": "산타루시아 보험 — No hay nada más humano que ayudar",
+        "youtubeId": "eGqMrzR9Z3c",
+        "culture": "스페인어에서 <strong>hay</strong>(영어의 there is/are)는 단수·복수 구분 없이 언제나 <strong>hay</strong> 하나로 '있다'를 표현하는 아주 고마운 동사입니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 50,
+            "time": "00:20",
+            "es": "A veces pasamos por alto lo más importante.",
+            "pron": "아 베세스 빠사모스 뽀르 알또 로 마스 임뽀르딴떼.",
+            "ko": "가끔 우리는 가장 중요한 것을 지나치곤 합니다.",
+            "vocab": [
+              "a veces: 가끔, 때때로",
+              "pasar por alto: 간과하다, 지나치다",
+              "lo más importante: 가장 중요한 것"
+            ],
+            "grammar": "중성 관사 <strong>lo + 형용사</strong>는 '~한 것'이라는 추상명사를 만듭니다."
+          },
+          {
+            "start": 50,
+            "end": 100,
+            "time": "01:10",
+            "es": "No hay nada más humano que ayudar y ser ayudado.",
+            "pron": "노 아이 나다 마스 우마노 께 아유다르 이 세르 아유다도.",
+            "ko": "돕고 도움받는 것보다 더 인간다운 일은 없습니다.",
+            "vocab": [
+              "no hay nada: 아무것도 없다",
+              "humano: 인간적인",
+              "ayudar: 돕다"
+            ],
+            "grammar": "<strong>No hay nada más [형용사] que ~</strong>는 '~보다 더 [형용사]한 것은 없다'라는 최상급 강조 구문입니다."
+          },
+          {
+            "start": 100,
+            "end": 135,
+            "time": "02:00",
+            "es": "Una vida contigo.",
+            "pron": "우나 비다 꼰띠고.",
+            "ko": "당신과 함께하는 삶.",
+            "vocab": [
+              "una vida: 하나의 삶",
+              "contigo: 너와 함께 (con + ti의 특수 결합형)"
+            ],
+            "grammar": "전치사 <strong>con(함께)</strong>과 <strong>ti(너)</strong>가 만나면 <strong>contigo</strong>가 됩니다. (나와 함께 = <em>conmigo</em>)"
+          }
+        ],
+        "quiz": {
+          "question": "스페인어로 '너와 함께'를 한 단어로 줄여 쓴 표현은?",
+          "options": ["contigo", "conmigo", "para ti"],
+          "answer": 0,
+          "explanation": "con + ti = contigo(너와 함께)입니다."
+        }
+      }
+    ]
+  },
+  "extraDailyPacks": [
+    [
+      {
+        "id": "bonus-1",
+        "level": "입문 ★☆☆ · 31초",
+        "brand": "Colgate Español",
+        "title": "콜게이트 — La sonrisa es poderosa",
+        "youtubeId": "76NgtHXLUJo",
+        "culture": "스페인어권에서는 처음 만난 사람에게도 미소와 함께 <strong>\"¡Hola, qué tal!\"</strong>이라고 밝게 인사하는 문화가 일상화되어 있습니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 15,
+            "time": "00:05",
+            "es": "Cuando le sonríes a alguien, abres un mundo de posibilidades.",
+            "pron": "꽌도 레 손리에스 아 알기엔, 아브레스 운 문도 데 뽀시빌리다데스.",
+            "ko": "누군가에게 미소 지을 때, 가능성의 세계를 열게 됩니다.",
+            "vocab": [
+              "cuando: ~할 때",
+              "sonreír: 미소 짓다",
+              "alguien: 누군가",
+              "abrir: 열다"
+            ],
+            "grammar": "<strong>cuando + 직설법 현재</strong>는 일반적인 사실이나 반복되는 상황('~할 때')을 나타냅니다."
+          },
+          {
+            "start": 15,
+            "end": 31,
+            "time": "00:22",
+            "es": "La sonrisa es poderosa.",
+            "pron": "라 손리사 에스 뽀데로사.",
+            "ko": "미소는 강력합니다.",
+            "vocab": [
+              "la sonrisa: 미소 (여성명사)",
+              "poderosa: 강력한 (여성명사에 맞춰 -a로 끝남)"
+            ],
+            "grammar": "명사 <strong>sonrisa</strong>가 여성형이므로 형용사도 <strong>poderosa</strong>로 어미를 맞춥니다."
+          }
+        ],
+        "quiz": {
+          "question": "스페인어로 '미소'를 뜻하는 여성명사는?",
+          "options": ["la sonrisa", "la cabeza", "la vida"],
+          "answer": 0,
+          "explanation": "la sonrisa는 '미소'라는 뜻입니다."
+        }
+      },
+      {
+        "id": "bonus-2",
+        "level": "초급 ★★☆ · 1분 33초",
+        "brand": "Suchard Clásico",
+        "title": "수차드 클래식 — La vida es lo que pasa",
+        "youtubeId": "BgUBGxxqMBc",
+        "culture": "스페인 사람들은 가족이나 친구와 식탁에 둘러앉아 오랜 시간 대화를 나누는 문화를 <strong>Sobremesa(소브레메사)</strong>라고 부릅니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 45,
+            "time": "00:20",
+            "es": "La Navidad es celebrar la vida.",
+            "pron": "라 나비닷 에스 셀레브라르 라 비다.",
+            "ko": "크리스마스는 삶을 축하하는 것입니다.",
+            "vocab": [
+              "celebrar: 축하하다, 기념하다",
+              "la vida: 삶, 인생"
+            ],
+            "grammar": "<strong>ser + 동사원형</strong>은 '~하는 것이다'라고 정의를 내릴 때 사용합니다."
+          },
+          {
+            "start": 45,
+            "end": 93,
+            "time": "01:15",
+            "es": "Porque la vida es lo que pasa entre Navidad y Navidad.",
+            "pron": "뽀르께 라 비다 에스 로 께 빠사 엔뜨레 나비닷 이 나비닷.",
+            "ko": "왜냐하면 삶은 크리스마스와 크리스마스 사이에 일어나는 일들이기 때문입니다.",
+            "vocab": [
+              "porque: 왜냐하면",
+              "pasar: (일이) 일어나다, 지나가다",
+              "entre A y B: A와 B 사이에"
+            ],
+            "grammar": "<strong>entre A y B</strong>는 'A와 B 사이에'라는 필수 전치사 구문입니다."
+          }
+        ],
+        "quiz": {
+          "question": "'A와 B 사이에'를 뜻하는 스페인어 표현은?",
+          "options": ["entre A y B", "hasta A", "por favor"],
+          "answer": 0,
+          "explanation": "entre ~ y ~는 '~와 ~ 사이에'라는 뜻입니다."
+        }
+      },
+      {
+        "id": "bonus-3",
+        "level": "초급 ★★☆ · 11초",
+        "brand": "El Corte Inglés",
+        "title": "엘 코르테 잉글레스 — Nos gusta la Navidad",
+        "youtubeId": "ZheImULFx3s",
+        "culture": "스페인어에서 '좋아하다'를 말할 때는 영어와 반대로 좋아하는 대상이 주어가 되어 <strong>Me gusta(나는 ~이 좋다) / Nos gusta(우리는 ~이 좋다)</strong> 구조를 씁니다.",
+        "sentences": [
+          {
+            "start": 0,
+            "end": 11,
+            "time": "00:03",
+            "es": "Nos gusta la Navidad.",
+            "pron": "노스 구스따 라 나비닷.",
+            "ko": "우리는 크리스마스를 좋아합니다.",
+            "vocab": [
+              "nos: 우리에게",
+              "gustar: 마음에 들다, 좋아하다",
+              "la Navidad: 크리스마스"
+            ],
+            "grammar": "<strong>Nos gusta + 단수명사</strong>는 '우리는 ~을 좋아한다'라는 뜻입니다."
+          }
+        ],
+        "quiz": {
+          "question": "'우리는 크리스마스를 좋아한다'를 스페인어로 바르게 쓴 것은?",
+          "options": ["Nos gusta la Navidad", "Yo gusta la Navidad", "Somos Navidad"],
+          "answer": 0,
+          "explanation": "우리에게(~가) 마음에 든다는 구조이므로 Nos gusta를 씁니다."
+        }
+      }
+    ]
+  ]
+}

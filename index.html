@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anuncio Español | 매일 업데이트되는 스페인 광고 스페인어</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header>
+  <h1>🇪🇸 Anuncio Español — 매일 3편 스페인 광고 문장 해부</h1>
+  <p>실시간 듀얼 자막과 문장별 해설로 배우는 날짜별 스페인어 학습 아카이브</p>
+</header>
+
+<div class="container">
+  <!-- 날짜 토글 & 아카이브 바 -->
+  <div class="archive-bar">
+    <div class="archive-left">
+      <span class="archive-label">📅 학습 날짜:</span>
+      <select id="date-select" class="date-select"></select>
+      <span class="progress-pill" id="day-progress">완료 0 / 0편</span>
+    </div>
+    <div class="archive-actions">
+      <button type="button" class="secondary-btn" id="open-vocab-btn">📖 나만의 단어장 (<span id="vocab-count">0</span>)</button>
+      <button type="button" class="secondary-btn" id="open-add-modal-btn">➕ 새 광고 추가</button>
+      <button type="button" class="new-pack-btn" id="unlock-pack-btn">✨ 3편 세트 추가</button>
+    </div>
+  </div>
+
+  <!-- 해당 날짜의 광고 탭 -->
+  <div class="lesson-tabs" id="lesson-tabs"></div>
+
+  <div class="workspace" id="workspace">
+    <!-- 영상 & 실시간 자막 바 -->
+    <div class="card">
+      <div class="video-header">
+        <div>
+          <div class="badge-row">
+            <span class="tab-badge" id="current-level">입문 ★☆☆</span>
+            <button type="button" class="icon-action-btn" id="edit-lesson-btn" title="현재 광고 수정">✏️ 수정</button>
+            <button type="button" class="icon-action-btn danger" id="delete-lesson-btn" title="현재 광고 삭제">🗑️ 삭제</button>
+          </div>
+          <h2 id="current-title">광고 제목</h2>
+        </div>
+        <div class="controls">
+          <button type="button" class="ctrl-btn on" id="toggle-es">스페인어 자막 ON</button>
+          <button type="button" class="ctrl-btn on" id="toggle-ko">한국어 해석 ON</button>
+          <button type="button" class="complete-btn" id="complete-btn">○ 학습 완료 체크</button>
+        </div>
+      </div>
+
+      <!-- 자막 싱크 오프셋 컨트롤 바 -->
+      <div class="sync-bar">
+        <span class="sync-label">⏱ 자막 싱크 보정</span>
+        <div class="sync-controls">
+          <button type="button" class="sync-btn" data-delta="-0.5">-0.5s</button>
+          <button type="button" class="sync-btn" data-delta="-0.1">-0.1s</button>
+          <span class="sync-value" id="sync-offset-display">0.0s</span>
+          <button type="button" class="sync-btn" data-delta="0.1">+0.1s</button>
+          <button type="button" class="sync-btn" data-delta="0.5">+0.5s</button>
+          <button type="button" class="sync-reset-btn" id="sync-reset-btn">초기화</button>
+        </div>
+        <span class="sync-hint">자막이 빠르면 - , 느리면 +</span>
+      </div>
+
+      <div class="video-stage">
+        <div class="video-wrapper">
+          <div id="yt-player-slot"></div>
+          <div class="yt-error-overlay hidden" id="yt-error-banner">
+            <div class="yt-error-box">
+              <p class="yt-error-title">⚠️ 이 환경에서는 유튜브 플레이어를 불러올 수 없습니다</p>
+              <p class="yt-error-desc" id="yt-error-reason">외부 임베드가 차단된 영상이거나 <code>file://</code> 경로에서 실행 중입니다.</p>
+              <div class="yt-error-actions">
+                <a id="yt-error-direct-link" href="#" target="_blank" rel="noopener noreferrer" class="new-pack-btn">YouTube에서 직접 보기 ↗</a>
+                <button type="button" class="secondary-btn" id="yt-tts-practice-btn">🔊 문장별 발음으로 학습 계속하기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 실시간 동기화 자막 바 -->
+        <div class="live-subtitle-bar" id="live-subtitle-bar">
+          <div class="sub-es-line" id="live-sub-es">▶ 영상을 재생하면 시간에 맞춰 스페인어 자막이 표시됩니다</div>
+          <div class="sub-ko-line" id="live-sub-ko">하단 문장의 [⏱ 시간] 버튼을 누르면 해당 구간부터 바로 재생됩니다</div>
+        </div>
+      </div>
+
+      <div class="yt-fallback">
+        <span>💡 로컬에서는 <code>python3 -m http.server</code> 또는 정식 웹 호스팅(<code>https://</code>)에서 안정적으로 재생됩니다.</span>
+        <a id="yt-direct-link" href="#" target="_blank" rel="noopener noreferrer">YouTube에서 직접 열기 ↗</a>
+      </div>
+    </div>
+
+    <!-- 문장별 상세 해설 -->
+    <div class="card">
+      <div class="section-title">🔍 한 문장씩 뜯어보기 (시간 클릭 시 구간 이동 · 스피커 클릭 시 발음 재생 · ☆ 북마크)</div>
+      <div id="sentences-container"></div>
+    </div>
+
+    <!-- 문화 & 표현 팁 -->
+    <div class="card">
+      <div class="section-title">💡 스페인 현지 뉘앙스 & 문화 포인트</div>
+      <div class="culture-box" id="culture-tip"></div>
+    </div>
+
+    <!-- 미니 복습 퀴즈 -->
+    <div class="card">
+      <div class="section-title">✍️ 오늘의 광고 문장 복습 퀴즈</div>
+      <p id="quiz-question" style="font-weight: 600;"></p>
+      <div id="quiz-options"></div>
+      <div id="quiz-feedback"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 나만의 단어장 모달 -->
+<div class="modal-backdrop hidden" id="vocab-modal" role="dialog" aria-modal="true" aria-labelledby="vocab-modal-title">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2 id="vocab-modal-title">📖 나만의 단어장 & 문장 북마크</h2>
+      <button type="button" class="modal-close-btn" id="close-vocab-modal">✕</button>
+    </div>
+    <div class="vocab-tabs">
+      <button type="button" class="vocab-tab-btn active" data-tab="words">단어 (<span id="saved-words-count">0</span>)</button>
+      <button type="button" class="vocab-tab-btn" data-tab="sentences">문장 (<span id="saved-sentences-count">0</span>)</button>
+    </div>
+    <div class="modal-body" id="vocab-modal-body"></div>
+  </div>
+</div>
+
+<!-- 새 광고 추가 / 수정 모달 -->
+<div class="modal-backdrop hidden" id="lesson-modal" role="dialog" aria-modal="true" aria-labelledby="lesson-modal-title">
+  <div class="modal-panel modal-panel-lg">
+    <div class="modal-header">
+      <h2 id="lesson-modal-title">➕ 새 스페인 광고 추가</h2>
+      <button type="button" class="modal-close-btn" id="close-lesson-modal">✕</button>
+    </div>
+    <form id="lesson-form" class="modal-body">
+      <input type="hidden" id="form-edit-id" value="" />
+      <input type="hidden" id="form-original-date" value="" />
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="form-date">학습 날짜 *</label>
+          <input type="date" id="form-date" required />
+        </div>
+        <div class="form-group">
+          <label for="form-youtube">YouTube URL 또는 영상 ID *</label>
+          <input type="text" id="form-youtube" placeholder="예: https://youtu.be/C0N_jfpaudw 또는 C0N_jfpaudw" required />
+          <small class="form-hint" id="form-youtube-preview"></small>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="form-brand">브랜드명 *</label>
+          <input type="text" id="form-brand" placeholder="예: Zara España" required />
+        </div>
+        <div class="form-group">
+          <label for="form-level">난이도 · 길이</label>
+          <input type="text" id="form-level" placeholder="예: 입문 ★☆☆ · 30초" value="입문 ★☆☆ · 30초" />
+        </div>
+        <div class="form-group">
+          <label for="form-title">광고 제목 *</label>
+          <input type="text" id="form-title" placeholder="예: 자라 스페인 — Nueva colección" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="form-culture">현지 뉘앙스 & 문화 포인트</label>
+        <textarea id="form-culture" rows="2" placeholder="광고에 담긴 스페인 문화나 표현 팁을 입력하세요."></textarea>
+      </div>
+
+      <div class="form-section-header">
+        <h3>📝 문장별 자막 & 해설</h3>
+        <button type="button" class="secondary-btn" id="add-sentence-row-btn">+ 문장 추가</button>
+      </div>
+      <div id="form-sentences-list"></div>
+
+      <div class="form-section-header">
+        <h3>✍️ 복습 퀴즈</h3>
+      </div>
+      <div class="form-group">
+        <label for="form-quiz-question">퀴즈 질문</label>
+        <input type="text" id="form-quiz-question" placeholder="예: 이 광고에서 '할인'을 뜻하는 스페인어 단어는?" />
+      </div>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="form-quiz-opt0">보기 1</label>
+          <input type="text" id="form-quiz-opt0" placeholder="보기 1" />
+        </div>
+        <div class="form-group">
+          <label for="form-quiz-opt1">보기 2</label>
+          <input type="text" id="form-quiz-opt1" placeholder="보기 2" />
+        </div>
+        <div class="form-group">
+          <label for="form-quiz-opt2">보기 3</label>
+          <input type="text" id="form-quiz-opt2" placeholder="보기 3" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="form-quiz-answer">정답 번호</label>
+          <select id="form-quiz-answer">
+            <option value="0">1번</option>
+            <option value="1">2번</option>
+            <option value="2">3번</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="form-quiz-explanation">정답 해설</label>
+          <input type="text" id="form-quiz-explanation" placeholder="예: descuento는 '할인'이라는 뜻입니다." />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancel-lesson-modal">취소</button>
+        <button type="submit" class="new-pack-btn">💾 저장하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
