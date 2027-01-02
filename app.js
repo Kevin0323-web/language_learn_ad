@@ -580,23 +580,54 @@ if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListene
   });
 }
 
+let currentAudio = null;
+
+function playFallbackTtsAudio(text) {
+  try {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=es-ES&client=tw-ob&q=${encodeURIComponent(text)}`;
+    currentAudio = new Audio(url);
+    currentAudio.play().catch(err => {
+      console.warn("Fallback audio play failed:", err);
+      alert("모바일 브라우저에서 음성 재생이 차단되었습니다. 무음 모드를 해제하거나 Safari/Chrome에서 열어주세요.");
+    });
+  } catch (err) {
+    console.warn("Fallback audio error:", err);
+  }
+}
+
 function speakSpanish(text) {
-  if (!("speechSynthesis" in window)) {
-    alert("이 브라우저에서는 음성 합성을 지원하지 않습니다.");
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const voice = getSpanishVoice();
+
+  if (!("speechSynthesis" in window) || (isMobile && !voice)) {
+    playFallbackTtsAudio(text);
     return;
   }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  const voice = getSpanishVoice();
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  } else {
-    utterance.lang = "es-ES";
+
+  try {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+    } else {
+      utterance.lang = "es-ES";
+    }
+    utterance.rate = 0.9;
+    utterance.pitch = 1.0;
+    utterance.onerror = () => {
+      playFallbackTtsAudio(text);
+    };
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    playFallbackTtsAudio(text);
   }
-  utterance.rate = 0.9;
-  utterance.pitch = 1.0;
-  window.speechSynthesis.speak(utterance);
 }
 
 function checkQuiz(btn, selectedIdx) {
