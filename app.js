@@ -525,7 +525,10 @@ function renderSentencesList() {
                 return `
                   <li>
                     <span><span class="vocab-word">${escapeHtml(w)}</span>${d ? `: ${escapeHtml(d)}` : ""}</span>
-                    <button type="button" class="word-star-btn ${wSaved ? "saved" : ""}" data-save-word="${idx}:${vIdx}" title="단어장에 저장">${wSaved ? "★" : "☆"}</button>
+                    <span class="vocab-actions">
+                      <button type="button" class="word-tts-btn" data-word-tts="${escapeHtml(w)}" title="발음 듣기">🔊</button>
+                      <button type="button" class="word-star-btn ${wSaved ? "saved" : ""}" data-save-word="${idx}:${vIdx}" title="단어장에 저장">${wSaved ? "★" : "☆"}</button>
+                    </span>
                   </li>
                 `;
               }).join("")}
@@ -1246,6 +1249,11 @@ function bindEvents() {
     const saveSentenceBtn = e.target.closest("[data-save-sentence]");
     if (saveSentenceBtn) {
       toggleSaveSentence(Number(saveSentenceBtn.dataset.saveSentence));
+      return;
+    }
+    const wordTtsBtn = e.target.closest("[data-word-tts]");
+    if (wordTtsBtn) {
+      speakSpanish(wordTtsBtn.dataset.wordTts);
       return;
     }
     const saveWordBtn = e.target.closest("[data-save-word]");

@@ -582,6 +582,24 @@ header p {
   font-weight: 700;
   color: var(--primary-dark);
 }
+.vocab-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.word-tts-btn {
+  background: #f8f4ee;
+  border: 1px solid #e2d9cc;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.word-tts-btn:hover {
+  background: #efe7dc;
+}
 .word-star-btn {
   background: transparent;
   border: 1px solid #e2d9cc;
