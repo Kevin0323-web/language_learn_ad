@@ -1033,7 +1033,13 @@ JSON 형식:
         generationConfig: {
           responseMimeType: "application/json",
           maxOutputTokens: 8192
-        }
+        },
+        safetySettings: [
+          { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+          { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+          { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+          { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
+        ]
       })
     }
   );
@@ -1051,7 +1057,13 @@ JSON 형식:
     const reason = data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || "알 수 없음";
     throw new Error(`AI 응답이 비어 있습니다. (사유: ${reason})`);
   }
-  return JSON.parse(rawText);
+
+  const firstBrace = rawText.indexOf("{");
+  const lastBrace = rawText.lastIndexOf("}");
+  const cleanJson = (firstBrace !== -1 && lastBrace !== -1)
+    ? rawText.slice(firstBrace, lastBrace + 1)
+    : rawText;
+  return JSON.parse(cleanJson);
 }
 
 async function quickSyncCurrentLessonWithAI() {
