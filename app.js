@@ -815,6 +815,114 @@ function openLessonModal(editLesson = null) {
   modal.classList.remove("hidden");
 }
 
+async function fetchLessonAnalysisFromGemini(youtubeId, apiKey) {
+  const prompt = `당신은 한국인 왕초보를 위한 스페인어 광고 학습 콘텐츠 전문가입니다.
+첨부된 YouTube 스페인 광고 영상의 실제 음성과 화면에 나오는 모든 스페인어 문장을 빠짐없이 듣고/읽어서 아래 JSON 스키마에 맞게 정확히 추출하세요.
+
+반드시 지켜야 할 규칙:
+1. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
+2. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
+3. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
+4. vocab은 ["스페인어단어: 한국어뜻", ...] 형식의 배열입니다.
+5. grammar는 왕초보 눈높이의 쉬운 문법 설명입니다.
+
+JSON 형식:
+{
+  "brand": "브랜드명",
+  "level": "입문 ★☆☆ · 30초",
+  "title": "브랜드명 — 핵심 카피",
+  "culture": "스페인 현지 문화/뉘앙스 팁",
+  "sentences": [
+    {
+      "start": 0,
+      "end": 5,
+      "es": "실제 스페인어 문장",
+      "pron": "한국어 발음",
+      "ko": "한국어 해석",
+      "vocab": ["단어1: 뜻1", "단어2: 뜻2"],
+      "grammar": "문법 포인트"
+    }
+  ],
+  "quiz": {
+    "question": "복습 퀴즈 질문",
+    "options": ["보기1", "보기2", "보기3"],
+    "answer": 0,
+    "explanation": "정답 해설"
+  }
+}`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { fileData: { fileUri: `https://www.youtube.com/watch?v=${youtubeId}` } },
+              { text: prompt }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json"
+        }
+      })
+    }
+  );
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `API 오류 (${res.status})`);
+  }
+
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) throw new Error("AI 응답이 비어 있습니다.");
+  return JSON.parse(rawText);
+}
+
+async function quickSyncCurrentLessonWithAI() {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+  if (!apiKey) {
+    alert("먼저 '➕ 새 광고 추가' 또는 '✏️ 수정'에서 Gemini API 키를 한 번 입력해 주세요.");
+    openLessonModal(lesson);
+    return;
+  }
+
+  const btn = document.getElementById("quick-ai-sync-btn");
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ 분석 중...";
+
+  try {
+    const parsed = await fetchLessonAnalysisFromGemini(lesson.youtubeId, apiKey);
+    if (parsed.brand) lesson.brand = parsed.brand;
+    if (parsed.level) lesson.level = parsed.level;
+    if (parsed.title) lesson.title = parsed.title;
+    if (parsed.culture) lesson.culture = parsed.culture;
+    if (Array.isArray(parsed.sentences) && parsed.sentences.length) {
+      lesson.sentences = parsed.sentences.map(s => ({
+        ...s,
+        time: formatSecondsToTime(s.start)
+      }));
+    }
+    if (parsed.quiz) lesson.quiz = parsed.quiz;
+
+    saveArchiveData();
+    activeSentenceIdx = -1;
+    renderAll();
+    alert("✅ 이 광고의 실제 영상 대사와 해설로 업데이트되었습니다!");
+  } catch (err) {
+    alert(`영상 분석에 실패했습니다: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
 async function extractLessonWithGemini() {
   const youtubeId = parseYouTubeId(document.getElementById("form-youtube").value);
   if (!youtubeId) {
@@ -932,6 +1040,8 @@ JSON 형식:
   }
 }
 
+async function extractLessonWithGemini() {
+
 function closeLessonModal() {
   document.getElementById("lesson-modal").classList.add("hidden");
 }
@@ -1042,6 +1152,7 @@ function bindEvents() {
   document.getElementById("toggle-ko").addEventListener("click", () => toggleSubtitle("ko"));
   document.getElementById("complete-btn").addEventListener("click", toggleComplete);
 
+  document.getElementById("quick-ai-sync-btn").addEventListener("click", quickSyncCurrentLessonWithAI);
   document.getElementById("edit-lesson-btn").addEventListener("click", () => openLessonModal(getCurrentLesson()));
   document.getElementById("delete-lesson-btn").addEventListener("click", deleteCurrentLesson);
   document.getElementById("open-add-modal-btn").addEventListener("click", () => openLessonModal(null));
