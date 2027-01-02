@@ -1043,8 +1043,14 @@ JSON 형식:
     throw new Error(data?.error?.message || `API 오류 (${res.status})`);
   }
 
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) throw new Error("AI 응답이 비어 있습니다.");
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const rawText = parts.filter(p => !p.thought && p.text).map(p => p.text).join("")
+    || parts.map(p => p.text || "").join("");
+
+  if (!rawText) {
+    const reason = data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || "알 수 없음";
+    throw new Error(`AI 응답이 비어 있습니다. (사유: ${reason})`);
+  }
   return JSON.parse(rawText);
 }
 
