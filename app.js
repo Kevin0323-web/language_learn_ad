@@ -42,7 +42,7 @@ function getStorageKeys(lang = currentLang) {
     };
   }
   return {
-    archive: `adlingua_archive_${lang}_v1`,
+    archive: `adlingua_archive_${lang}_v2`,
     completed: `adlingua_completed_${lang}_v1`,
     bookmarks: `adlingua_bookmarks_${lang}_v1`,
     sync: `adlingua_sync_${lang}_v1`
