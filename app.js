@@ -593,6 +593,140 @@ async function autoSyncLessonIfNeeded(lesson) {
   }
 }
 
+const wordLookupCache = {};
+
+function renderClickableSentenceWords(text, sentenceIdx) {
+  if (!text) return "";
+  const speechLang = LANG_CONFIG[currentLang]?.speechLang || "es-ES";
+  if (typeof Intl !== "undefined" && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter(speechLang, { granularity: "word" });
+    return Array.from(segmenter.segment(text)).map(seg => {
+      if (seg.isWordLike) {
+        return `<span class="clickable-word" data-word="${escapeHtml(seg.segment)}" data-sentence-idx="${sentenceIdx}" title="클릭해서 단어 뜻 보기">${escapeHtml(seg.segment)}</span>`;
+      }
+      return escapeHtml(seg.segment);
+    }).join("");
+  }
+  return text.split(/(\s+)/).map(part => {
+    const clean = part.replace(/[¿?¡!.,:;"'()「」『』、。，！？]/g, "");
+    if (!clean.trim()) return escapeHtml(part);
+    return `<span class="clickable-word" data-word="${escapeHtml(clean)}" data-sentence-idx="${sentenceIdx}" title="클릭해서 단어 뜻 보기">${escapeHtml(part)}</span>`;
+  }).join("");
+}
+
+async function handleWordClick(word, sentenceIdx, cardEl) {
+  const lesson = getCurrentLesson();
+  const sentence = lesson?.sentences?.[sentenceIdx];
+  if (!sentence || !cardEl) return;
+
+  let box = cardEl.querySelector(".word-lookup-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "word-lookup-box";
+    const esEl = cardEl.querySelector(".es-text");
+    esEl.insertAdjacentElement("afterend", box);
+  }
+
+  const cleanWord = word.trim();
+  const lowerWord = cleanWord.toLowerCase();
+
+  // 1) 문장의 vocab에서 먼저 찾기
+  const matchedVocab = (sentence.vocab || []).find(v => {
+    const [term] = v.split(":");
+    return term && term.trim().toLowerCase() === lowerWord;
+  });
+
+  if (matchedVocab) {
+    const [term, ...rest] = matchedVocab.split(":");
+    const meaning = rest.join(":").trim();
+    renderWordLookupBox(box, term.trim(), meaning, "");
+    return;
+  }
+
+  // 2) 캐시 확인
+  const cacheKey = `${currentLang}:${lowerWord}`;
+  if (wordLookupCache[cacheKey]) {
+    const cached = wordLookupCache[cacheKey];
+    renderWordLookupBox(box, cleanWord, cached.meaning, cached.info);
+    return;
+  }
+
+  // 3) Gemini API로 문맥 기반 단어 뜻 조회
+  const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+  if (!apiKey) {
+    box.innerHTML = `<span class="word-lookup-msg">🔑 Gemini API 키를 등록하면 문장 속 모든 단어 뜻을 바로 볼 수 있습니다.</span>`;
+    return;
+  }
+
+  box.innerHTML = `<span class="word-lookup-msg">⏳ <strong>${escapeHtml(cleanWord)}</strong> 뜻 찾는 중...</span>`;
+
+  try {
+    const langName = LANG_CONFIG[currentLang].short;
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{
+              text: `${langName} 문장 "${sentence.es}" 에서 단어 "${cleanWord}"의 한국어 뜻, 품사, 한국어 발음을 JSON으로만 답하세요.\n{"meaning":"한국어 뜻","info":"품사 · [발음]"}`
+            }]
+          }],
+          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 256 }
+        })
+      }
+    );
+    const data = await res.json();
+    const rawText = (data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought && p.text).map(p => p.text).join("");
+    const firstBrace = rawText.indexOf("{");
+    const lastBrace = rawText.lastIndexOf("}");
+    const parsed = JSON.parse(firstBrace !== -1 && lastBrace !== -1 ? rawText.slice(firstBrace, lastBrace + 1) : rawText);
+    const result = {
+      meaning: parsed.meaning || "뜻을 찾지 못했습니다.",
+      info: parsed.info || ""
+    };
+    wordLookupCache[cacheKey] = result;
+    renderWordLookupBox(box, cleanWord, result.meaning, result.info);
+  } catch (err) {
+    box.innerHTML = `<span class="word-lookup-msg">⚠️ 단어 뜻을 불러오지 못했습니다.</span>`;
+  }
+}
+
+function renderWordLookupBox(box, word, meaning, info) {
+  const entry = `${word}: ${meaning}`;
+  const saved = isWordSaved(entry);
+  box.innerHTML = `
+    <div class="word-lookup-content">
+      <div>
+        <strong class="word-lookup-term">${escapeHtml(word)}</strong>
+        ${info ? `<span class="word-lookup-info">${escapeHtml(info)}</span>` : ""}
+        <span class="word-lookup-meaning">${escapeHtml(meaning)}</span>
+      </div>
+      <div class="word-lookup-actions">
+        <button type="button" class="word-tts-mini-btn" onclick="speakSpanish('${escapeHtml(word).replace(/'/g, "\\'")}', this)" title="발음 듣기">🔊</button>
+        <button type="button" class="bookmark-btn ${saved ? "saved" : ""}" onclick="toggleWordBookmark('${escapeHtml(entry).replace(/'/g, "\\'")}', this)">${saved ? "★" : "☆"}</button>
+        <button type="button" class="word-lookup-close" onclick="this.closest('.word-lookup-box').remove()" title="닫기">✕</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleWordBookmark(entry, btn) {
+  const idx = bookmarks.words.indexOf(entry);
+  if (idx >= 0) {
+    bookmarks.words.splice(idx, 1);
+    btn.classList.remove("saved");
+    btn.textContent = "☆";
+  } else {
+    bookmarks.words.push(entry);
+    btn.classList.add("saved");
+    btn.textContent = "★";
+  }
+  saveBookmarks();
+  updateVocabCountBadge();
+}
+
 function renderSentencesList() {
   const lesson = getCurrentLesson();
   const sentencesEl = document.getElementById("sentences-container");
@@ -642,7 +776,7 @@ function renderSentencesList() {
             <button type="button" class="tts-btn" data-tts-idx="${idx}">🔊 원어민 발음 듣기</button>
           </div>
         </div>
-        <div class="es-text ${showEs ? "" : "masked-text"}">${escapeHtml(s.es)}</div>
+        <div class="es-text ${showEs ? "" : "masked-text"}">${renderClickableSentenceWords(s.es, idx)}</div>
         <div class="pronunciation ${showEs ? "" : "sub-hidden"}">[발음] ${escapeHtml(s.pron)}</div>
         <div class="ko-text ${showKo ? "" : "masked-text"}">${escapeHtml(s.ko)}</div>
         <div class="breakdown-grid">
@@ -1423,6 +1557,12 @@ function bindEvents() {
     const wordTtsBtn = e.target.closest("[data-word-tts]");
     if (wordTtsBtn) {
       speakSpanish(wordTtsBtn.dataset.wordTts);
+      return;
+    }
+    const wordEl = e.target.closest(".clickable-word");
+    if (wordEl) {
+      const cardEl = wordEl.closest(".sentence-card");
+      handleWordClick(wordEl.dataset.word, Number(wordEl.dataset.sentenceIdx), cardEl);
       return;
     }
     const saveWordBtn = e.target.closest("[data-save-word]");
