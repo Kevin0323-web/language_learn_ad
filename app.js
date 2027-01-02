@@ -314,29 +314,55 @@ function onDateChange(newDate) {
   renderAll();
 }
 
+let extraPackCursor = 0;
+
 function unlockNextDailyPack() {
   if (!extraDailyPacks.length) {
     alert("추가할 수 있는 기본 광고 세트가 없습니다. '➕ 새 광고 추가' 버튼으로 직접 등록해보세요!");
     return;
   }
-  const nextPack = extraDailyPacks[0];
-  const baseDate = availableDates[0] ? new Date(availableDates[0]) : new Date();
-  baseDate.setDate(baseDate.getDate() + 1);
-  const nextDateStr = baseDate.toISOString().slice(0, 10);
+  const targetDate = currentDate || new Date().toISOString().slice(0, 10);
+  if (!archiveData[targetDate]) archiveData[targetDate] = [];
 
-  const clonedPack = nextPack.map((item, i) => ({
-    ...item,
-    id: `${nextDateStr}-${i + 1}`
-  }));
+  const existingIds = new Set(archiveData[targetDate].map(item => item.youtubeId));
+  let chosenPack = null;
 
-  archiveData[nextDateStr] = clonedPack;
+  for (let offset = 0; offset < extraDailyPacks.length; offset++) {
+    const idx = (extraPackCursor + offset) % extraDailyPacks.length;
+    const candidate = extraDailyPacks[idx];
+    const hasNew = candidate.some(item => !existingIds.has(item.youtubeId));
+    if (hasNew) {
+      chosenPack = candidate;
+      extraPackCursor = (idx + 1) % extraDailyPacks.length;
+      break;
+    }
+  }
+
+  if (!chosenPack) {
+    chosenPack = extraDailyPacks[extraPackCursor % extraDailyPacks.length];
+    extraPackCursor = (extraPackCursor + 1) % extraDailyPacks.length;
+  }
+
+  const newItems = chosenPack
+    .filter(item => !existingIds.has(item.youtubeId))
+    .map((item, i) => ({
+      ...item,
+      id: `${targetDate}-${Date.now()}-${i + 1}`
+    }));
+
+  if (!newItems.length) {
+    alert("준비된 추가 광고 세트가 이 날짜에 모두 추가되어 있습니다. '➕ 새 광고 추가'로 새 영상을 등록해보세요!");
+    return;
+  }
+
+  archiveData[targetDate].push(...newItems);
   saveArchiveData();
 
-  currentDate = nextDateStr;
-  currentLessonIndex = 0;
+  currentDate = targetDate;
+  currentLessonIndex = archiveData[targetDate].length - newItems.length;
   activeSentenceIdx = -1;
   renderAll();
-  alert(`🎉 ${nextDateStr} 날짜로 새로운 스페인 광고 3편이 추가되었습니다!`);
+  alert(`🎉 ${targetDate} 날짜에 새로운 스페인 광고 ${newItems.length}편이 추가되었습니다!`);
 }
 
 function renderTabs() {
@@ -346,14 +372,17 @@ function renderTabs() {
     const isDone = !!completedMap[lesson.id];
     const subtitlePart = lesson.title.includes("—") ? lesson.title.split("—")[1] : lesson.title;
     return `
-      <button type="button" class="tab-btn ${idx === currentLessonIndex ? "active" : ""}" data-lesson-idx="${idx}">
-        <div class="tab-top-row">
-          <span class="tab-badge">${escapeHtml(lesson.level)}</span>
-          ${isDone ? '<span class="done-mark">✅ 학습완료</span>' : ""}
-        </div>
-        <span class="tab-title">${escapeHtml(lesson.brand)}</span>
-        <span class="tab-meta">${escapeHtml(subtitlePart)}</span>
-      </button>
+      <div class="tab-btn-wrap ${idx === currentLessonIndex ? "active" : ""}">
+        <button type="button" class="tab-btn ${idx === currentLessonIndex ? "active" : ""}" data-lesson-idx="${idx}">
+          <div class="tab-top-row">
+            <span class="tab-badge">${escapeHtml(lesson.level)}</span>
+            ${isDone ? '<span class="done-mark">✅ 학습완료</span>' : ""}
+          </div>
+          <span class="tab-title">${escapeHtml(lesson.brand)}</span>
+          <span class="tab-meta">${escapeHtml(subtitlePart)}</span>
+        </button>
+        <button type="button" class="tab-delete-x" data-delete-idx="${idx}" title="이 광고 삭제">✕</button>
+      </div>
     `;
   }).join("");
 }
@@ -1169,6 +1198,24 @@ function bindEvents() {
   document.getElementById("sync-reset-btn").addEventListener("click", () => adjustSyncOffset(0));
 
   document.getElementById("lesson-tabs").addEventListener("click", e => {
+    const delBtn = e.target.closest("[data-delete-idx]");
+    if (delBtn) {
+      e.stopPropagation();
+      const idx = Number(delBtn.dataset.deleteIdx);
+      const list = archiveData[currentDate] || [];
+      const target = list[idx];
+      if (!target) return;
+      if (!confirm(`"${target.title}" 광고를 삭제하시겠습니까?`)) return;
+      archiveData[currentDate].splice(idx, 1);
+      if (!archiveData[currentDate].length) delete archiveData[currentDate];
+      saveArchiveData();
+      availableDates = Object.keys(archiveData).sort().reverse();
+      currentDate = availableDates.includes(currentDate) ? currentDate : (availableDates[0] || "");
+      currentLessonIndex = 0;
+      activeSentenceIdx = -1;
+      renderAll();
+      return;
+    }
     const btn = e.target.closest("[data-lesson-idx]");
     if (!btn) return;
     currentLessonIndex = Number(btn.dataset.lessonIdx);
