@@ -1174,6 +1174,17 @@ function deleteCurrentLesson() {
 
 function bindEvents() {
   document.getElementById("date-select").addEventListener("change", e => onDateChange(e.target.value));
+  document.getElementById("delete-date-btn").addEventListener("click", () => {
+    if (!currentDate || !archiveData[currentDate]) return;
+    if (!confirm(`${currentDate} 날짜의 광고(${archiveData[currentDate].length}편)를 모두 삭제하시겠습니까?`)) return;
+    delete archiveData[currentDate];
+    saveArchiveData();
+    availableDates = Object.keys(archiveData).sort().reverse();
+    currentDate = availableDates[0] || "";
+    currentLessonIndex = 0;
+    activeSentenceIdx = -1;
+    renderAll();
+  });
   document.getElementById("unlock-pack-btn").addEventListener("click", unlockNextDailyPack);
   document.getElementById("toggle-es").addEventListener("click", () => toggleSubtitle("es"));
   document.getElementById("toggle-ko").addEventListener("click", () => toggleSubtitle("ko"));
