@@ -559,7 +559,7 @@ const autoSyncInProgressIds = new Set();
 
 async function autoSyncLessonIfNeeded(lesson) {
   if (!lesson || !lesson.youtubeId) return;
-  if (lesson._aiSynced || lesson.sentences.length > 3) return;
+  if (lesson._aiSynced) return;
   if (autoSyncAttemptedIds.has(lesson.id) || autoSyncInProgressIds.has(lesson.id)) return;
 
   const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
@@ -736,7 +736,7 @@ function renderSentencesList() {
   }
 
   const hasApiKey = Boolean(localStorage.getItem(GEMINI_KEY_STORAGE));
-  if (hasApiKey && !lesson._aiSynced && lesson.sentences.length <= 3) {
+  if (hasApiKey && !lesson._aiSynced) {
     autoSyncLessonIfNeeded(lesson);
   }
 
@@ -747,18 +747,18 @@ function renderSentencesList() {
         <span style="font-size:0.9rem;color:#0d47a1;">⏳ AI가 이 광고 영상의 모든 문장을 자동으로 불러오는 중입니다... (잠시만 기다려 주세요)</span>
       </div>
     `;
-  } else if (lesson.sentences.length <= 3 && !hasApiKey) {
+  } else if (!lesson._aiSynced && !hasApiKey) {
     noticeHtml = `
       <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <span style="font-size:0.9rem;color:#7a5a00;">🔑 Gemini API 키를 한 번만 등록하면 앞으로 모든 광고의 전체 문장을 자동으로 불러옵니다.</span>
         <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🔑 API 키 등록하기</button>
       </div>
     `;
-  } else if (lesson.sentences.length <= 3) {
+  } else if (!lesson._aiSynced) {
     noticeHtml = `
       <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:0.9rem;color:#7a5a00;">💡 현재 기본 예시 문장(${lesson.sentences.length}개)만 표시 중입니다.</span>
-        <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🤖 AI로 전체 문장 다시 불러오기</button>
+        <span style="font-size:0.9rem;color:#7a5a00;">💡 아직 이 영상의 전체 대사를 불러오지 않았습니다.</span>
+        <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🤖 AI로 전체 문장 불러오기</button>
       </div>
     `;
   }
