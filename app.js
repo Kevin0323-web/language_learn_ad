@@ -1040,8 +1040,6 @@ JSON 형식:
   }
 }
 
-async function extractLessonWithGemini() {
-
 function closeLessonModal() {
   document.getElementById("lesson-modal").classList.add("hidden");
 }
