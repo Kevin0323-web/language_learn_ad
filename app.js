@@ -3,6 +3,7 @@ const LEGACY_STORAGE_KEY = "anuncio_espanol_archive_v2";
 const COMPLETED_KEY = "anuncio_espanol_completed_v2";
 const BOOKMARKS_KEY = "anuncio_espanol_bookmarks_v3";
 const SYNC_KEY = "anuncio_espanol_sync_v3";
+const GEMINI_KEY_STORAGE = "anuncio_espanol_gemini_key";
 
 let archiveData = {};
 let extraDailyPacks = [];
@@ -809,7 +810,126 @@ function openLessonModal(editLesson = null) {
   }
 
   updateYouTubePreview();
+  const savedGeminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+  document.getElementById("form-gemini-key").value = savedGeminiKey;
   modal.classList.remove("hidden");
+}
+
+async function extractLessonWithGemini() {
+  const youtubeId = parseYouTubeId(document.getElementById("form-youtube").value);
+  if (!youtubeId) {
+    alert("먼저 유효한 YouTube URL 또는 영상 ID를 입력해주세요.");
+    return;
+  }
+  const apiKey = document.getElementById("form-gemini-key").value.trim();
+  if (!apiKey) {
+    alert("Gemini API 키를 입력해주세요.");
+    return;
+  }
+  localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+
+  const btn = document.getElementById("ai-extract-btn");
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ 영상 분석 중... (10~20초 소요)";
+
+  const prompt = `당신은 한국인 왕초보를 위한 스페인어 광고 학습 콘텐츠 전문가입니다.
+첨부된 YouTube 스페인 광고 영상의 실제 음성과 화면에 나오는 모든 스페인어 문장을 빠짐없이 듣고/읽어서 아래 JSON 스키마에 맞게 정확히 추출하세요.
+
+반드시 지켜야 할 규칙:
+1. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
+2. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
+3. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
+4. vocab은 ["스페인어단어: 한국어뜻", ...] 형식의 배열입니다.
+5. grammar는 왕초보 눈높이의 쉬운 문법 설명입니다.
+
+JSON 형식:
+{
+  "brand": "브랜드명",
+  "level": "입문 ★☆☆ · 30초",
+  "title": "브랜드명 — 핵심 카피",
+  "culture": "스페인 현지 문화/뉘앙스 팁",
+  "sentences": [
+    {
+      "start": 0,
+      "end": 5,
+      "es": "실제 스페인어 문장",
+      "pron": "한국어 발음",
+      "ko": "한국어 해석",
+      "vocab": ["단어1: 뜻1", "단어2: 뜻2"],
+      "grammar": "문법 포인트"
+    }
+  ],
+  "quiz": {
+    "question": "복습 퀴즈 질문",
+    "options": ["보기1", "보기2", "보기3"],
+    "answer": 0,
+    "explanation": "정답 해설"
+  }
+}`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { fileData: { fileUri: `https://www.youtube.com/watch?v=${youtubeId}` } },
+                { text: prompt }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: "application/json"
+          }
+        })
+      }
+    );
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `API 오류 (${res.status})`);
+    }
+
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) throw new Error("AI 응답이 비어 있습니다.");
+
+    const parsed = JSON.parse(rawText);
+    if (parsed.brand) document.getElementById("form-brand").value = parsed.brand;
+    if (parsed.level) document.getElementById("form-level").value = parsed.level;
+    if (parsed.title) document.getElementById("form-title").value = parsed.title;
+    if (parsed.culture) document.getElementById("form-culture").value = parsed.culture;
+
+    if (Array.isArray(parsed.sentences) && parsed.sentences.length) {
+      const list = document.getElementById("form-sentences-list");
+      list.innerHTML = "";
+      parsed.sentences.forEach((s, idx) => {
+        list.appendChild(createSentenceRowElement(s, idx));
+      });
+    }
+
+    if (parsed.quiz) {
+      document.getElementById("form-quiz-question").value = parsed.quiz.question || "";
+      const opts = parsed.quiz.options || [];
+      document.getElementById("form-quiz-opt0").value = opts[0] || "";
+      document.getElementById("form-quiz-opt1").value = opts[1] || "";
+      document.getElementById("form-quiz-opt2").value = opts[2] || "";
+      document.getElementById("form-quiz-answer").value = String(parsed.quiz.answer ?? 0);
+      document.getElementById("form-quiz-explanation").value = parsed.quiz.explanation || "";
+    }
+
+    alert("✅ 영상 분석이 완료되어 모든 문장과 해설을 채웠습니다! 내용을 확인하고 [저장하기]를 눌러주세요.");
+  } catch (err) {
+    console.error("Gemini extract error:", err);
+    alert(`영상 분석에 실패했습니다: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
 }
 
 function closeLessonModal() {
@@ -1076,6 +1196,7 @@ function bindEvents() {
     });
   });
 
+  document.getElementById("ai-extract-btn").addEventListener("click", extractLessonWithGemini);
   document.getElementById("lesson-form").addEventListener("submit", handleLessonFormSubmit);
 }
 
