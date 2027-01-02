@@ -912,27 +912,29 @@ function openLessonModal(editLesson = null) {
 }
 
 async function fetchLessonAnalysisFromGemini(youtubeId, apiKey) {
-  const prompt = `당신은 한국인 왕초보를 위한 스페인어 광고 학습 콘텐츠 전문가입니다.
-첨부된 YouTube 스페인 광고 영상의 실제 음성과 화면에 나오는 모든 스페인어 문장을 빠짐없이 듣고/읽어서 아래 JSON 스키마에 맞게 정확히 추출하세요.
+  const langName = LANG_CONFIG[currentLang].short;
+  const prompt = `당신은 한국인 왕초보를 위한 ${langName} 광고 학습 콘텐츠 전문가입니다.
+첨부된 YouTube ${langName} 광고 영상의 시작(0초)부터 끝까지 나오는 실제 음성 대사, 내레이션, 그리고 화면에 표시되는 모든 ${langName} 텍스트·자막·슬로건을 한 줄도 빠짐없이 전부 듣고/읽어서 아래 JSON 스키마에 맞게 순서대로 추출하세요.
 
 반드시 지켜야 할 규칙:
-1. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
-2. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
-3. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
-4. vocab은 ["스페인어단어: 한국어뜻", ...] 형식의 배열입니다.
-5. grammar는 왕초보 눈높이의 쉬운 문법 설명입니다.
+1. 요약하거나 일부만 고르지 말고, 영상에 등장하는 모든 ${langName} 문장을 한 줄도 누락 없이 전부 포함하세요.
+2. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
+3. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
+4. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
+5. vocab은 ["${langName}단어: 한국어뜻", ...] 형식의 배열입니다.
+6. grammar는 왕초보 눈높이의 쉬운 문법 설명입니다.
 
 JSON 형식:
 {
   "brand": "브랜드명",
   "level": "입문 ★☆☆ · 30초",
   "title": "브랜드명 — 핵심 카피",
-  "culture": "스페인 현지 문화/뉘앙스 팁",
+  "culture": "현지 문화/뉘앙스 팁",
   "sentences": [
     {
       "start": 0,
       "end": 5,
-      "es": "실제 스페인어 문장",
+      "es": "실제 ${langName} 문장",
       "pron": "한국어 발음",
       "ko": "한국어 해석",
       "vocab": ["단어1: 뜻1", "단어2: 뜻2"],
@@ -962,7 +964,8 @@ JSON 형식:
           }
         ],
         generationConfig: {
-          responseMimeType: "application/json"
+          responseMimeType: "application/json",
+          maxOutputTokens: 8192
         }
       })
     }
@@ -1037,27 +1040,29 @@ async function extractLessonWithGemini() {
   btn.disabled = true;
   btn.textContent = "⏳ 영상 분석 중... (10~20초 소요)";
 
-  const prompt = `당신은 한국인 왕초보를 위한 스페인어 광고 학습 콘텐츠 전문가입니다.
-첨부된 YouTube 스페인 광고 영상의 실제 음성과 화면에 나오는 모든 스페인어 문장을 빠짐없이 듣고/읽어서 아래 JSON 스키마에 맞게 정확히 추출하세요.
+  const langName = LANG_CONFIG[currentLang].short;
+  const prompt = `당신은 한국인 왕초보를 위한 ${langName} 광고 학습 콘텐츠 전문가입니다.
+첨부된 YouTube ${langName} 광고 영상의 시작(0초)부터 끝까지 나오는 실제 음성 대사, 내레이션, 그리고 화면에 표시되는 모든 ${langName} 텍스트·자막·슬로건을 한 줄도 빠짐없이 전부 듣고/읽어서 아래 JSON 스키마에 맞게 순서대로 추출하세요.
 
 반드시 지켜야 할 규칙:
-1. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
-2. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
-3. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
-4. vocab은 ["스페인어단어: 한국어뜻", ...] 형식의 배열입니다.
-5. grammar는 왕초보 눈높이의 쉬운 문법 설명입니다.
+1. 요약하거나 일부만 고르지 말고, 영상에 등장하는 모든 ${langName} 문장을 한 줄도 누락 없이 전부 포함하세요.
+2. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
+3. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
+4. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
+5. vocab은 ["${langName}단어: 한국어뜻", ...] 형식의 배열입니다.
+6. grammar는 왕초보 눈높이의 쉬운 문법 설명입니다.
 
 JSON 형식:
 {
   "brand": "브랜드명",
   "level": "입문 ★☆☆ · 30초",
   "title": "브랜드명 — 핵심 카피",
-  "culture": "스페인 현지 문화/뉘앙스 팁",
+  "culture": "현지 문화/뉘앙스 팁",
   "sentences": [
     {
       "start": 0,
       "end": 5,
-      "es": "실제 스페인어 문장",
+      "es": "실제 ${langName} 문장",
       "pron": "한국어 발음",
       "ko": "한국어 해석",
       "vocab": ["단어1: 뜻1", "단어2: 뜻2"],
