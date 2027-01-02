@@ -618,11 +618,11 @@ function playFallbackTtsAudio(text) {
       currentAudio.pause();
       currentAudio = null;
     }
-    const url = `https://api.streamelements.com/kappa/v2/speech?voice=Conchita&text=${encodeURIComponent(text)}`;
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=es-ES&client=tw-ob&q=${encodeURIComponent(text)}`;
     currentAudio = new Audio(url);
     currentAudio.play().catch(err => {
       console.warn("Fallback audio play failed:", err);
-      alert("음성 재생에 실패했습니다. 아이폰 측면 무음 스위치가 켜져 있는지 확인해 주세요.");
+      alert("음성 재생에 실패했습니다. 브라우저 설정이나 네트워크 상태를 확인해 주세요.");
     });
   } catch (err) {
     console.warn("Fallback audio error:", err);
@@ -630,20 +630,13 @@ function playFallbackTtsAudio(text) {
 }
 
 function speakSpanish(text) {
-  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-  if (isIOS) {
-    playFallbackTtsAudio(text);
-    return;
-  }
-
   if (!("speechSynthesis" in window)) {
     playFallbackTtsAudio(text);
     return;
   }
 
   try {
-    if (window.speechSynthesis.speaking) {
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
       window.speechSynthesis.cancel();
     }
     const utterance = new SpeechSynthesisUtterance(text);
