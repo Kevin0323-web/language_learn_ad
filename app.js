@@ -562,7 +562,14 @@ function renderSentencesList() {
     return;
   }
 
-  sentencesEl.innerHTML = lesson.sentences.map((s, idx) => {
+  const noticeHtml = lesson.sentences.length <= 3 ? `
+    <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span style="font-size:0.9rem;color:#7a5a00;">💡 현재 기본 예시 문장(${lesson.sentences.length}개)만 표시 중입니다. 영상의 모든 대사를 보려면 AI 추출을 실행하세요.</span>
+      <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🤖 AI로 전체 문장 추출하기</button>
+    </div>
+  ` : "";
+
+  sentencesEl.innerHTML = noticeHtml + lesson.sentences.map((s, idx) => {
     const saved = isSentenceSaved(s.es);
     return `
       <div class="sentence-card ${idx === activeSentenceIdx ? "active-line" : ""}">
@@ -917,7 +924,7 @@ async function fetchLessonAnalysisFromGemini(youtubeId, apiKey) {
 첨부된 YouTube ${langName} 광고 영상의 시작(0초)부터 끝까지 나오는 실제 음성 대사, 내레이션, 그리고 화면에 표시되는 모든 ${langName} 텍스트·자막·슬로건을 한 줄도 빠짐없이 전부 듣고/읽어서 아래 JSON 스키마에 맞게 순서대로 추출하세요.
 
 반드시 지켜야 할 규칙:
-1. 요약하거나 일부만 고르지 말고, 영상에 등장하는 모든 ${langName} 문장을 한 줄도 누락 없이 전부 포함하세요.
+1. 요약하거나 일부만 고르지 말고, 영상에 등장하는 모든 ${langName} 문장을 한 줄도 누락 없이 전부 포함하세요. (영상에 수십 개의 문장이 나온다면 수십 개를 전부 추출하세요. 절대 2~3개만 뽑지 마세요.)
 2. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
 3. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
 4. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
@@ -1045,7 +1052,7 @@ async function extractLessonWithGemini() {
 첨부된 YouTube ${langName} 광고 영상의 시작(0초)부터 끝까지 나오는 실제 음성 대사, 내레이션, 그리고 화면에 표시되는 모든 ${langName} 텍스트·자막·슬로건을 한 줄도 빠짐없이 전부 듣고/읽어서 아래 JSON 스키마에 맞게 순서대로 추출하세요.
 
 반드시 지켜야 할 규칙:
-1. 요약하거나 일부만 고르지 말고, 영상에 등장하는 모든 ${langName} 문장을 한 줄도 누락 없이 전부 포함하세요.
+1. 요약하거나 일부만 고르지 말고, 영상에 등장하는 모든 ${langName} 문장을 한 줄도 누락 없이 전부 포함하세요. (영상에 수십 개의 문장이 나온다면 수십 개를 전부 추출하세요. 절대 2~3개만 뽑지 마세요.)
 2. 영상에 실제로 나오지 않은 문장을 지어내지 마세요.
 3. start, end는 초(number) 단위이며 영상 흐름에 맞게 정확히 설정하세요.
 4. pron은 한국어 발음 표기, ko는 자연스러운 한국어 해석입니다.
