@@ -1,0 +1,124 @@
+{
+  "archiveData": {
+    "2027-01-02": [
+      {
+        "id": "zh-luckin-01",
+        "brand": "瑞幸咖啡 Luckin Coffee",
+        "level": "입문 ★☆☆",
+        "title": "瑞幸咖啡 — 这一杯，谁不爱",
+        "youtubeId": "M7lc1UVf-VE",
+        "culture": "루이싱 커피(瑞幸咖啡)는 중국 전역에서 가장 빠르게 성장한 커피 브랜드로, 짧고 리듬감 있는 광고 카피를 자주 씁니다.",
+        "sentences": [
+          {
+            "time": "00:02",
+            "start": 2,
+            "end": 6,
+            "es": "每天一杯好咖啡。",
+            "pron": "메이티엔 이베이 하오 카페이 (Měitiān yì bēi hǎo kāfēi)",
+            "ko": "매일 좋은 커피 한 잔.",
+            "vocab": ["每天 (měitiān): 매일", "一杯 (yì bēi): 한 잔", "咖啡 (kāfēi): 커피"],
+            "grammar": "<strong>杯 (bēi)</strong>는 컵이나 잔을 세는 중국어 양사입니다."
+          },
+          {
+            "time": "00:07",
+            "start": 7,
+            "end": 11,
+            "es": "这一杯，谁不爱？",
+            "pron": "쩌 이베이, 쉐이 부 아이 (Zhè yì bēi, shéi bú ài?)",
+            "ko": "이 한 잔, 누가 사랑하지 않겠어?",
+            "vocab": ["这 (zhè): 이", "谁 (shéi): 누구", "爱 (ài): 사랑하다, 좋아하다"],
+            "grammar": "<strong>谁不〜？</strong>는 '누가 ~하지 않겠어?'라는 반어적 강조 표현입니다."
+          }
+        ],
+        "quiz": {
+          "question": "중국어로 커피 '한 잔'을 뜻하는 표현은?",
+          "options": ["一杯 (yì bēi)", "一个 (yí gè)", "一本 (yì běn)"],
+          "answer": 0,
+          "explanation": "음료가 담긴 잔을 셀 때는 양사 杯(bēi)를 씁니다."
+        }
+      },
+      {
+        "id": "zh-xiaomi-02",
+        "brand": "小米 Xiaomi",
+        "level": "초급 ★★☆",
+        "title": "小米 — 让每个人都能享受科技的乐趣",
+        "youtubeId": "M7lc1UVf-VE",
+        "culture": "샤오미(小米)는 '모든 사람이 기술의 즐거움을 누릴 수 있게'라는 슬로건으로 친근한 이미지를 강조합니다.",
+        "sentences": [
+          {
+            "time": "00:02",
+            "start": 2,
+            "end": 6,
+            "es": "让生活更美好。",
+            "pron": "랑 성훠 껑 메이하오 (Ràng shēnghuó gèng měihǎo)",
+            "ko": "생활을 더 아름답게 만들다.",
+            "vocab": ["让 (ràng): ~하게 하다", "生活 (shēnghuó): 생활", "更 (gèng): 더욱"],
+            "grammar": "<strong>让 + A + 형용사</strong>는 'A를 ~하게 하다'라는 사동 표현입니다."
+          }
+        ],
+        "quiz": {
+          "question": "중국어로 '더욱'을 뜻하는 부사는?",
+          "options": ["更 (gèng)", "很 (hěn)", "太 (tài)"],
+          "answer": 0,
+          "explanation": "更(gèng)은 비교를 나타내는 '더욱', 很(hěn)은 '매우', 太(tài)는 '너무'입니다."
+        }
+      },
+      {
+        "id": "zh-nongfu-03",
+        "brand": "农夫山泉",
+        "level": "입문 ★☆☆",
+        "title": "农夫山泉 — 有点甜",
+        "youtubeId": "M7lc1UVf-VE",
+        "culture": "농부산천(农夫山泉)의 '조금 달콤하다(有点甜)'는 중국 광고 역사상 가장 유명한 슬로건 중 하나입니다.",
+        "sentences": [
+          {
+            "time": "00:02",
+            "start": 2,
+            "end": 6,
+            "es": "农夫山泉，有点甜。",
+            "pron": "농푸산취엔, 요우디엔 티엔 (Nóngfū Shānquán, yǒudiǎn tián)",
+            "ko": "농부산천, 조금 달콤하다.",
+            "vocab": ["有点 (yǒudiǎn): 조금, 약간", "甜 (tián): 달콤하다"],
+            "grammar": "<strong>有点 + 형용사</strong>는 '약간 ~하다'라는 뜻입니다."
+          }
+        ],
+        "quiz": {
+          "question": "중국어로 '달콤하다'를 뜻하는 단어는?",
+          "options": ["甜 (tián)", "酸 (suān)", "苦 (kǔ)"],
+          "answer": 0,
+          "explanation": "甜(tián)은 달다, 酸(suān)은 시다, 苦(kǔ)는 쓰다입니다."
+        }
+      }
+    ]
+  },
+  "extraDailyPacks": [
+    [
+      {
+        "id": "zh-extra-01",
+        "brand": "霸王茶姬 CHAGEE",
+        "level": "입문 ★☆☆",
+        "title": "霸王茶姬 — 东方茶，会世界友",
+        "youtubeId": "M7lc1UVf-VE",
+        "culture": "패왕차희(霸王茶姬)는 최근 중국에서 큰 인기를 끌고 있는 프리미엄 밀크티 브랜드입니다.",
+        "sentences": [
+          {
+            "time": "00:02",
+            "start": 2,
+            "end": 6,
+            "es": "好茶配好奶。",
+            "pron": "하오 차 페이 하오 나이 (Hǎo chá pèi hǎo nǎi)",
+            "ko": "좋은 차에는 좋은 우유가 어울린다.",
+            "vocab": ["好茶 (hǎo chá): 좋은 차", "配 (pèi): 어울리다, 짝짓다", "奶 (nǎi): 우유"],
+            "grammar": "<strong>A 配 B</strong>는 'A에 B가 잘 어울리다/매치되다'라는 뜻입니다."
+          }
+        ],
+        "quiz": {
+          "question": "중국어로 '차(Tea)'를 뜻하는 글자는?",
+          "options": ["茶 (chá)", "奶 (nǎi)", "水 (shuǐ)"],
+          "answer": 0,
+          "explanation": "茶(chá)는 차, 奶(nǎi)는 우유, 水(shuǐ)는 물입니다."
+        }
+      }
+    ]
+  ]
+}

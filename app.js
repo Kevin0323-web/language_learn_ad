@@ -1,15 +1,59 @@
-const STORAGE_KEY = "anuncio_espanol_archive_v3";
+const LANG_CONFIG = {
+  es: {
+    code: "es",
+    label: "🇪🇸 스페인어",
+    short: "스페인어",
+    ttsLang: "es-ES",
+    voiceNames: /monica|mónica|jorge|paulina|diego|carlos|lucia|lucía|marisol|helena/i,
+    dataFile: "data/lessons.json"
+  },
+  ja: {
+    code: "ja",
+    label: "🇯🇵 일본어",
+    short: "일본어",
+    ttsLang: "ja-JP",
+    voiceNames: /kyoko|otoya|hattori|o-ren|haruka|ayumi|ichiro|sayaka|nanami|keita/i,
+    dataFile: "data/lessons_ja.json"
+  },
+  zh: {
+    code: "zh",
+    label: "🇨🇳 중국어",
+    short: "중국어",
+    ttsLang: "zh-CN",
+    voiceNames: /ting-ting|tingting|sin-ji|mei-jia|yaoyao|kangkang|xiaoxiao|yunxi|huihui/i,
+    dataFile: "data/lessons_zh.json"
+  }
+};
+
+const LANG_STORAGE_KEY = "adlingua_lang";
 const LEGACY_STORAGE_KEY = "anuncio_espanol_archive_v2";
-const COMPLETED_KEY = "anuncio_espanol_completed_v2";
-const BOOKMARKS_KEY = "anuncio_espanol_bookmarks_v3";
-const SYNC_KEY = "anuncio_espanol_sync_v3";
 const GEMINI_KEY_STORAGE = "anuncio_espanol_gemini_key";
+
+let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || "es";
+if (!LANG_CONFIG[currentLang]) currentLang = "es";
+
+function getStorageKeys(lang = currentLang) {
+  if (lang === "es") {
+    return {
+      archive: "anuncio_espanol_archive_v3",
+      completed: "anuncio_espanol_completed_v2",
+      bookmarks: "anuncio_espanol_bookmarks_v3",
+      sync: "anuncio_espanol_sync_v3"
+    };
+  }
+  return {
+    archive: `adlingua_archive_${lang}_v1`,
+    completed: `adlingua_completed_${lang}_v1`,
+    bookmarks: `adlingua_bookmarks_${lang}_v1`,
+    sync: `adlingua_sync_${lang}_v1`
+  };
+}
 
 let archiveData = {};
 let extraDailyPacks = [];
-let completedMap = JSON.parse(localStorage.getItem(COMPLETED_KEY)) || {};
-let bookmarks = JSON.parse(localStorage.getItem(BOOKMARKS_KEY)) || { words: [], sentences: [] };
-let syncOffsets = JSON.parse(localStorage.getItem(SYNC_KEY)) || {};
+let completedMap = {};
+let bookmarks = { words: [], sentences: [] };
+let syncOffsets = {};
 
 let availableDates = [];
 let currentDate = "";
@@ -65,33 +109,54 @@ function parseYouTubeId(input) {
   return "";
 }
 
-async function initApp() {
+async function loadLanguageData(langCode) {
+  currentLang = LANG_CONFIG[langCode] ? langCode : "es";
+  localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+  cachedSpanishVoice = null;
+
+  const keys = getStorageKeys(currentLang);
+  completedMap = JSON.parse(localStorage.getItem(keys.completed)) || {};
+  bookmarks = JSON.parse(localStorage.getItem(keys.bookmarks)) || { words: [], sentences: [] };
+  syncOffsets = JSON.parse(localStorage.getItem(keys.sync)) || {};
+
+  const cfg = LANG_CONFIG[currentLang];
   try {
-    const res = await fetch("data/lessons.json");
+    const res = await fetch(cfg.dataFile);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     extraDailyPacks = data.extraDailyPacks || [];
 
-    const savedV3 = localStorage.getItem(STORAGE_KEY);
-    const savedV2 = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (savedV3) {
-      archiveData = JSON.parse(savedV3);
+    const savedArchive = localStorage.getItem(keys.archive);
+    const savedV2 = currentLang === "es" ? localStorage.getItem(LEGACY_STORAGE_KEY) : null;
+    if (savedArchive) {
+      archiveData = JSON.parse(savedArchive);
     } else if (savedV2) {
       archiveData = JSON.parse(savedV2);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(archiveData));
+      localStorage.setItem(keys.archive, JSON.stringify(archiveData));
     } else {
-      archiveData = data.initialDailyArchive || {};
+      archiveData = data.archiveData || data.initialDailyArchive || {};
     }
   } catch (err) {
-    console.error("Failed to load lessons.json:", err);
-    const savedV3 = localStorage.getItem(STORAGE_KEY);
-    archiveData = savedV3 ? JSON.parse(savedV3) : {};
+    console.error(`Failed to load ${cfg.dataFile}:`, err);
+    const savedArchive = localStorage.getItem(keys.archive);
+    archiveData = savedArchive ? JSON.parse(savedArchive) : {};
   }
 
   availableDates = Object.keys(archiveData).sort().reverse();
   currentDate = availableDates[0] || "";
   currentLessonIndex = 0;
 
+  document.querySelectorAll("#lang-switcher .lang-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.lang === currentLang);
+  });
+  const toggleEsBtn = document.getElementById("toggle-es");
+  if (toggleEsBtn) {
+    toggleEsBtn.textContent = `${cfg.short} 자막 ${showEs ? "ON" : "OFF"}`;
+  }
+}
+
+async function initApp() {
+  await loadLanguageData(currentLang);
   bindEvents();
   loadYouTubeApi();
   renderAll();
@@ -179,7 +244,7 @@ function adjustSyncOffset(delta) {
   if (!lesson) return;
   const next = delta === 0 ? 0 : Math.round((getCurrentOffset() + delta) * 10) / 10;
   syncOffsets[lesson.id] = Math.max(-5, Math.min(5, next));
-  localStorage.setItem(SYNC_KEY, JSON.stringify(syncOffsets));
+  localStorage.setItem(getStorageKeys().sync, JSON.stringify(syncOffsets));
   renderSyncOffset();
   if (ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
     updateLiveSubtitleByTime(ytPlayer.getCurrentTime(), true);
@@ -276,7 +341,7 @@ function getCurrentLesson() {
 }
 
 function saveArchiveData() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(archiveData));
+  localStorage.setItem(getStorageKeys().archive, JSON.stringify(archiveData));
 }
 
 function renderDateDropdown() {
@@ -391,7 +456,7 @@ function toggleComplete() {
   const lesson = getCurrentLesson();
   if (!lesson) return;
   completedMap[lesson.id] = !completedMap[lesson.id];
-  localStorage.setItem(COMPLETED_KEY, JSON.stringify(completedMap));
+  localStorage.setItem(getStorageKeys().completed, JSON.stringify(completedMap));
   renderDateDropdown();
   renderTabs();
   updateCompleteButton();
@@ -409,7 +474,7 @@ function toggleSubtitle(type) {
   if (type === "es") {
     showEs = !showEs;
     const btn = document.getElementById("toggle-es");
-    btn.textContent = showEs ? "스페인어 자막 ON" : "스페인어 자막 OFF";
+    btn.textContent = `${LANG_CONFIG[currentLang].short} 자막 ${showEs ? "ON" : "OFF"}`;
     btn.classList.toggle("on", showEs);
   } else {
     showKo = !showKo;
@@ -479,7 +544,7 @@ function toggleSaveWord(rawVocabEntry) {
 }
 
 function saveBookmarks() {
-  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+  localStorage.setItem(getStorageKeys().bookmarks, JSON.stringify(bookmarks));
 }
 
 function updateVocabCountBadge() {
@@ -594,14 +659,16 @@ function getSpanishVoice() {
   const voices = window.speechSynthesis.getVoices() || [];
   if (!voices.length) return cachedSpanishVoice;
 
-  const esVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith("es"));
-  if (!esVoices.length) return null;
+  const cfg = LANG_CONFIG[currentLang];
+  const langPrefix = cfg.code;
+  const matchingVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith(langPrefix));
+  if (!matchingVoices.length) return null;
 
   const preferred =
-    esVoices.find(v => v.lang.toLowerCase() === "es-es" && /google|m[oó]nica|jorge|marisol|luciana/i.test(v.name)) ||
-    esVoices.find(v => v.lang.toLowerCase() === "es-es") ||
-    esVoices.find(v => /google/i.test(v.name)) ||
-    esVoices[0];
+    matchingVoices.find(v => v.lang.toLowerCase() === cfg.ttsLang.toLowerCase() && cfg.voiceNames.test(v.name)) ||
+    matchingVoices.find(v => v.lang.toLowerCase() === cfg.ttsLang.toLowerCase()) ||
+    matchingVoices.find(v => /google/i.test(v.name)) ||
+    matchingVoices[0];
 
   cachedSpanishVoice = preferred;
   return preferred;
@@ -621,7 +688,8 @@ function playFallbackTtsAudio(text) {
       currentAudio.pause();
       currentAudio = null;
     }
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=es-ES&client=tw-ob&q=${encodeURIComponent(text)}`;
+    const tl = LANG_CONFIG[currentLang].ttsLang;
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(tl)}&client=tw-ob&q=${encodeURIComponent(text)}`;
     currentAudio = new Audio(url);
     currentAudio.play().catch(err => {
       console.warn("Fallback audio play failed:", err);
@@ -648,7 +716,7 @@ function speakSpanish(text) {
       utterance.voice = voice;
       utterance.lang = voice.lang;
     } else {
-      utterance.lang = "es-ES";
+      utterance.lang = LANG_CONFIG[currentLang].ttsLang;
     }
     utterance.rate = 0.9;
     utterance.pitch = 1.0;
@@ -1172,6 +1240,16 @@ function deleteCurrentLesson() {
 }
 
 function bindEvents() {
+  const langSwitcher = document.getElementById("lang-switcher");
+  if (langSwitcher) {
+    langSwitcher.addEventListener("click", async e => {
+      const btn = e.target.closest("[data-lang]");
+      if (!btn || btn.dataset.lang === currentLang) return;
+      await loadLanguageData(btn.dataset.lang);
+      renderAll();
+    });
+  }
+
   document.getElementById("date-select").addEventListener("change", e => onDateChange(e.target.value));
   document.getElementById("delete-date-btn").addEventListener("click", () => {
     if (!currentDate || !archiveData[currentDate]) return;
