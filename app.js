@@ -554,6 +554,45 @@ function updateVocabCountBadge() {
   document.getElementById("saved-sentences-count").textContent = bookmarks.sentences.length;
 }
 
+const autoSyncAttemptedIds = new Set();
+const autoSyncInProgressIds = new Set();
+
+async function autoSyncLessonIfNeeded(lesson) {
+  if (!lesson || !lesson.youtubeId) return;
+  if (lesson._aiSynced || lesson.sentences.length > 3) return;
+  if (autoSyncAttemptedIds.has(lesson.id) || autoSyncInProgressIds.has(lesson.id)) return;
+
+  const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+  if (!apiKey) return;
+
+  autoSyncAttemptedIds.add(lesson.id);
+  autoSyncInProgressIds.add(lesson.id);
+  renderSentencesList();
+
+  try {
+    const parsed = await fetchLessonAnalysisFromGemini(lesson.youtubeId, apiKey);
+    if (parsed.brand) lesson.brand = parsed.brand;
+    if (parsed.level) lesson.level = parsed.level;
+    if (parsed.title) lesson.title = parsed.title;
+    if (parsed.culture) lesson.culture = parsed.culture;
+    if (Array.isArray(parsed.sentences) && parsed.sentences.length) {
+      lesson.sentences = parsed.sentences.map(s => ({
+        ...s,
+        time: formatSecondsToTime(s.start)
+      }));
+    }
+    if (parsed.quiz) lesson.quiz = parsed.quiz;
+    lesson._aiSynced = true;
+    saveArchiveData();
+    activeSentenceIdx = -1;
+  } catch (err) {
+    console.warn("Auto AI sync failed:", err);
+  } finally {
+    autoSyncInProgressIds.delete(lesson.id);
+    renderAll();
+  }
+}
+
 function renderSentencesList() {
   const lesson = getCurrentLesson();
   const sentencesEl = document.getElementById("sentences-container");
@@ -562,12 +601,33 @@ function renderSentencesList() {
     return;
   }
 
-  const noticeHtml = lesson.sentences.length <= 3 ? `
-    <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-      <span style="font-size:0.9rem;color:#7a5a00;">💡 현재 기본 예시 문장(${lesson.sentences.length}개)만 표시 중입니다. 영상의 모든 대사를 보려면 AI 추출을 실행하세요.</span>
-      <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🤖 AI로 전체 문장 추출하기</button>
-    </div>
-  ` : "";
+  const hasApiKey = Boolean(localStorage.getItem(GEMINI_KEY_STORAGE));
+  if (hasApiKey && !lesson._aiSynced && lesson.sentences.length <= 3) {
+    autoSyncLessonIfNeeded(lesson);
+  }
+
+  let noticeHtml = "";
+  if (autoSyncInProgressIds.has(lesson.id)) {
+    noticeHtml = `
+      <div style="background:#e8f4fd;border:1px solid #90caf9;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:0.9rem;color:#0d47a1;">⏳ AI가 이 광고 영상의 모든 문장을 자동으로 불러오는 중입니다... (잠시만 기다려 주세요)</span>
+      </div>
+    `;
+  } else if (lesson.sentences.length <= 3 && !hasApiKey) {
+    noticeHtml = `
+      <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:0.9rem;color:#7a5a00;">🔑 Gemini API 키를 한 번만 등록하면 앞으로 모든 광고의 전체 문장을 자동으로 불러옵니다.</span>
+        <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🔑 API 키 등록하기</button>
+      </div>
+    `;
+  } else if (lesson.sentences.length <= 3) {
+    noticeHtml = `
+      <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:0.9rem;color:#7a5a00;">💡 현재 기본 예시 문장(${lesson.sentences.length}개)만 표시 중입니다.</span>
+        <button type="button" class="icon-action-btn" onclick="quickSyncCurrentLessonWithAI()">🤖 AI로 전체 문장 다시 불러오기</button>
+      </div>
+    `;
+  }
 
   sentencesEl.innerHTML = noticeHtml + lesson.sentences.map((s, idx) => {
     const saved = isSentenceSaved(s.es);
@@ -1016,6 +1076,7 @@ async function quickSyncCurrentLessonWithAI() {
       }));
     }
     if (parsed.quiz) lesson.quiz = parsed.quiz;
+    lesson._aiSynced = true;
 
     saveArchiveData();
     activeSentenceIdx = -1;
